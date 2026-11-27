@@ -57,7 +57,7 @@ export function buildContentSecurityPolicy(options: SecurityHeaderOptions = {}):
     "object-src": ["'self'", "https://*.supabase.co", "data:", "blob:"],
     "base-uri": ["'self'"],
     "form-action": ["'self'"],
-    "frame-ancestors": [isAdmin ? "'none'" : "'self'"],
+    "frame-ancestors": [isAdmin ? "'none'" : "'self' https://developer-portfolio-sigma-pink.vercel.app https://developer-portfolio-admin.vercel.app https://*.vercel.app http://localhost:*"],
   };
 
   if (isProduction) {
