@@ -1,6 +1,8 @@
+import { createHash } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import {
   verifyAdminSessionFromCookies,
+  createAdminClient,
   parseFacebookVideoInput,
   buildFacebookEmbedUrl,
 } from "@art-work/database";
@@ -16,6 +18,117 @@ const TRACKING_PARAMS = [
   "sfnsn",
   "wtsid",
 ];
+
+const MAX_THUMBNAIL_BYTES = 10 * 1024 * 1024; // 10MB safety cap
+
+function isAllowedFacebookImageHost(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  return (
+    host === "fbcdn.net" ||
+    host.endsWith(".fbcdn.net") ||
+    host === "facebook.com" ||
+    host.endsWith(".facebook.com") ||
+    host === "fbsbx.com" ||
+    host.endsWith(".fbsbx.com")
+  );
+}
+
+function resolveImageMimeAndExt(contentTypeHeader: string | null): {
+  mimeType: string;
+  ext: string;
+} | null {
+  const raw = (contentTypeHeader || "").split(";")[0].trim().toLowerCase();
+  if (raw === "image/jpeg" || raw === "image/jpg" || raw === "image/pjpeg") {
+    return { mimeType: "image/jpeg", ext: "jpg" };
+  }
+  if (raw === "image/png" || raw === "image/x-png") {
+    return { mimeType: "image/png", ext: "png" };
+  }
+  if (raw === "image/webp") {
+    return { mimeType: "image/webp", ext: "webp" };
+  }
+  return null;
+}
+
+function buildFacebookThumbnailKey(canonicalUrl: string): string {
+  const idMatch =
+    canonicalUrl.match(/\/reel\/(\d+)/i) ||
+    canonicalUrl.match(/\/videos\/(?:[^/]+\/)?(\d+)/i) ||
+    canonicalUrl.match(/[?&]v=(\d+)/i);
+  if (idMatch && idMatch[1]) {
+    return `fb-${idMatch[1]}`;
+  }
+  const digest = createHash("sha256").update(canonicalUrl).digest("hex").slice(0, 16);
+  return `fb-${digest}`;
+}
+
+/**
+ * Facebook og:image URLs on *.fbcdn.net are short-lived signed links (?oe=<hex_expiry>)
+ * that return 403 Forbidden after a few days. Mirroring the resolved thumbnail into
+ * Supabase Storage ("artwork-media/facebook-thumbnails/") makes it permanent.
+ */
+async function persistFacebookThumbnailToStorage(
+  rawThumbnailUrl: string,
+  canonicalUrl: string
+): Promise<string | null> {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawThumbnailUrl);
+  } catch {
+    return null;
+  }
+
+  if (parsed.protocol !== "https:" || !isAllowedFacebookImageHost(parsed.hostname)) {
+    return null;
+  }
+
+  try {
+    const imgRes = await fetch(parsed.toString(), {
+      method: "GET",
+      redirect: "follow",
+      headers: {
+        "User-Agent": "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)",
+        Accept: "image/avif,image/webp,image/png,image/jpeg,*/*",
+      },
+      signal: AbortSignal.timeout(8000),
+    });
+
+    if (!imgRes.ok) return null;
+
+    const resolvedFormat = resolveImageMimeAndExt(imgRes.headers.get("content-type"));
+    if (!resolvedFormat) return null;
+
+    const arrayBuffer = await imgRes.arrayBuffer();
+    if (arrayBuffer.byteLength === 0 || arrayBuffer.byteLength > MAX_THUMBNAIL_BYTES) {
+      return null;
+    }
+
+    const buffer = Buffer.from(arrayBuffer);
+    const key = buildFacebookThumbnailKey(canonicalUrl);
+    const storagePath = `facebook-thumbnails/${key}.${resolvedFormat.ext}`;
+
+    const supabase = createAdminClient();
+    const { data: uploadData, error: uploadError } = await supabase.storage
+      .from("artwork-media")
+      .upload(storagePath, buffer, {
+        contentType: resolvedFormat.mimeType,
+        cacheControl: "31536000",
+        upsert: true,
+      });
+
+    if (uploadError || !uploadData) {
+      return null;
+    }
+
+    const { data: publicUrlData } = supabase.storage
+      .from("artwork-media")
+      .getPublicUrl(uploadData.path);
+
+    return publicUrlData?.publicUrl || null;
+  } catch {
+    return null;
+  }
+}
 
 function decodeHtmlEntities(str: string): string {
   if (!str) return "";
@@ -169,12 +282,22 @@ export async function POST(request: NextRequest) {
     // Graceful fallback to initial parsed canonical
   }
 
+  let thumbnailPersisted = false;
+  if (thumbnailUrl) {
+    const persistedUrl = await persistFacebookThumbnailToStorage(thumbnailUrl, finalCanonical);
+    if (persistedUrl) {
+      thumbnailUrl = persistedUrl;
+      thumbnailPersisted = true;
+    }
+  }
+
   return NextResponse.json({
     ok: true,
     canonicalUrl: finalCanonical,
     embedUrl: buildFacebookEmbedUrl(finalCanonical),
     isReel,
     thumbnailUrl,
+    thumbnailPersisted,
     headline,
     paragraph,
   });

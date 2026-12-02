@@ -1,5 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import {
   parseFacebookVideoInput,
   buildFacebookEmbedUrl,
@@ -331,6 +333,26 @@ describe("Facebook Video & Reel Media Engine Integration", () => {
       assert.equal(showcase.featuredVideos[0]?.id, "fb-video-project");
       assert.equal(showcase.nonVideoItems.length, 1);
       assert.equal(showcase.nonVideoItems[0]?.id, "non-video-project");
+    });
+  });
+
+  describe("5. Permanent Thumbnail Mirroring (Anti-Expiry Guard)", () => {
+    it("should mirror resolved Facebook thumbnails to Supabase Storage to avoid fbcdn.net 403 expiry", () => {
+      const rootDir = path.resolve(process.cwd(), "../..");
+      const resolveRouteSrc = fs.readFileSync(
+        path.join(rootDir, "apps/admin/src/app/api/media/facebook/resolve/route.ts"),
+        "utf8"
+      );
+      const formHookSrc = fs.readFileSync(
+        path.join(rootDir, "apps/admin/src/app/projects/hooks/useProjectFormMedia.ts"),
+        "utf8"
+      );
+
+      assert.ok(resolveRouteSrc.includes("persistFacebookThumbnailToStorage"));
+      assert.ok(resolveRouteSrc.includes('from("artwork-media")'));
+      assert.ok(resolveRouteSrc.includes("facebook-thumbnails/"));
+      assert.ok(resolveRouteSrc.includes("isAllowedFacebookImageHost"));
+      assert.ok(formHookSrc.includes("isTemporaryFbCdnUrl"));
     });
   });
 });

@@ -299,7 +299,11 @@ export function useProjectFormMedia(initialProject: ProjectRecord) {
             setFbThumbnailUrl(data.thumbnailUrl);
           }
           setEditingProject((prev) => {
-            const currentImages = prev.images || [];
+            const isTemporaryFbCdnUrl = (u: string) =>
+              /^https?:\/\/[^/]*\.fbcdn\.net\//i.test(u);
+            const currentImages = (prev.images || []).filter(
+              (u) => !(data.thumbnailUrl && isTemporaryFbCdnUrl(u))
+            );
             const nextImages =
               data.thumbnailUrl && !currentImages.includes(data.thumbnailUrl)
                 ? [data.thumbnailUrl, ...currentImages]
