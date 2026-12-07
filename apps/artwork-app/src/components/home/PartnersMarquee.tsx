@@ -47,6 +47,8 @@ export const PartnerLogoCard = React.memo(function PartnerLogoCard({
           alt={localizedCompany.name}
           width={80}
           height={80}
+          loading="lazy"
+          decoding="async"
           className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-110"
           unoptimized
         />
@@ -97,8 +99,8 @@ export const PartnersMarquee = React.memo(function PartnersMarquee({
     const r1 = row1Base.length > 0 ? row1Base : active;
     const r2 = row2Base.length > 0 ? row2Base : active;
 
-    const rep1 = Math.max(2, Math.ceil(8 / Math.max(1, r1.length)));
-    const rep2 = Math.max(2, Math.ceil(8 / Math.max(1, r2.length)));
+    const rep1 = Math.max(1, Math.ceil(8 / Math.max(1, r1.length)));
+    const rep2 = Math.max(1, Math.ceil(8 / Math.max(1, r2.length)));
 
     const row1Half = Array.from({ length: rep1 }, () => r1).flat();
     const row2Half = Array.from({ length: rep2 }, () => r2).flat();
@@ -158,7 +160,12 @@ export const PartnersMarquee = React.memo(function PartnersMarquee({
         className="relative overflow-hidden rounded-2xl border-2 border-black dark:border-zinc-700 bg-zinc-50/70 dark:bg-[#12121A]/70 py-4 sm:py-5 backdrop-blur-sm"
       >
         {/* Row 1: Left */}
-        <div className="flex w-max gap-4 sm:gap-5 py-1 animate-marquee-left">
+        <div
+          className="flex w-max gap-4 sm:gap-5 py-1 animate-marquee-left"
+          style={{
+            animationDuration: `${Math.max(60, Math.round((marqueeRow1.length / 2) * 3.2))}s`,
+          }}
+        >
           {marqueeRow1.map((comp, idx) => (
             <PartnerLogoCard
               key={`${comp.id}-row1-${idx}`}
@@ -171,7 +178,12 @@ export const PartnersMarquee = React.memo(function PartnersMarquee({
         </div>
 
         {/* Row 2: Right */}
-        <div className="flex w-max gap-4 sm:gap-5 py-1 mt-3 sm:mt-4 animate-marquee-right">
+        <div
+          className="flex w-max gap-4 sm:gap-5 py-1 mt-3 sm:mt-4 animate-marquee-right"
+          style={{
+            animationDuration: `${Math.max(60, Math.round((marqueeRow2.length / 2) * 3.2))}s`,
+          }}
+        >
           {marqueeRow2.map((comp, idx) => (
             <PartnerLogoCard
               key={`${comp.id}-row2-${idx}`}

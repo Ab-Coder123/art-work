@@ -238,7 +238,7 @@ export const useShowcaseStore = create<ShowcaseState>((set, get) => ({
     const state = get();
     const now = Date.now();
     const isWithinTtl =
-      state.hasSyncedLive &&
+      (state.hasSyncedLive || state.hasHydratedServerData) &&
       state.lastSyncedAt !== null &&
       now - state.lastSyncedAt < ttlMs;
 

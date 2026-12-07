@@ -242,14 +242,14 @@
 }
 
 .animate-marquee-left {
-  animation: marqueeLeft 35s linear infinite;
+  animation: marqueeLeft 85s linear infinite;
   will-change: transform;
   backface-visibility: hidden;
   transform: translateZ(0);
 }
 
 .animate-marquee-right {
-  animation: marqueeRight 35s linear infinite;
+  animation: marqueeRight 85s linear infinite;
   will-change: transform;
   backface-visibility: hidden;
   transform: translateZ(0);

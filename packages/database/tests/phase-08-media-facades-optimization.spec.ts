@@ -55,8 +55,10 @@ describe("Phase 08: Third-Party Media Facades & Asset Optimization", () => {
     const webConfig = fs.readFileSync(artworkAppNextConfig, "utf-8");
     const adminConfig = fs.readFileSync(adminNextConfig, "utf-8");
 
-    // Both apps must optimizePackageImports for lucide-react
-    assert.ok(webConfig.includes('optimizePackageImports: ["lucide-react"]'));
+    // Both apps must optimizePackageImports for lucide-react (and framer-motion on web)
+    assert.ok(webConfig.includes("optimizePackageImports:"));
+    assert.ok(webConfig.includes('"lucide-react"'));
+    assert.ok(webConfig.includes('"framer-motion"'));
     assert.ok(adminConfig.includes('optimizePackageImports: ["lucide-react"]'));
 
     // Web app configures AVIF and WebP modern formats

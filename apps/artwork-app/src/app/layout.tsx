@@ -97,6 +97,15 @@ export default async function RootLayout({
 }) {
   const initialLocale = await resolveRootLocale();
   const initialDir = initialLocale === "ar" ? "rtl" : "ltr";
+  const supabaseOrigin = (() => {
+    try {
+      return process.env.NEXT_PUBLIC_SUPABASE_URL
+        ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin
+        : null;
+    } catch {
+      return null;
+    }
+  })();
 
   return (
     <html
@@ -106,6 +115,12 @@ export default async function RootLayout({
       className={`${plusJakartaSans.variable} ${permanentMarker.variable} ${cairo.variable} scroll-smooth`}
     >
       <head>
+        {supabaseOrigin && (
+          <>
+            <link rel="preconnect" href={supabaseOrigin} crossOrigin="anonymous" />
+            <link rel="dns-prefetch" href={supabaseOrigin} />
+          </>
+        )}
         <script
           dangerouslySetInnerHTML={{
             __html: `(function(){try{var t=localStorage.getItem("artwork_theme");var d=window.matchMedia("(prefers-color-scheme: dark)").matches;if(t==="dark"||(!t&&d)||(t==="system"&&d)){document.documentElement.classList.add("dark");document.documentElement.setAttribute("data-theme","dark");document.documentElement.style.colorScheme="dark";}else{document.documentElement.classList.remove("dark");document.documentElement.setAttribute("data-theme","light");document.documentElement.style.colorScheme="light";}}catch(e){}})();`,

@@ -131,26 +131,21 @@ export const ManifestoHero = React.memo(function ManifestoHero({
           </div>
         </div>
 
-        {/* Right Visual: Clean, Modern Edge-to-Edge Artwork */}
-        <motion.div
-          initial={{ opacity: 0, x: 25, scale: 0.98 }}
-          whileInView={{ opacity: 1, x: 0, scale: 1 }}
-          viewport={{ once: true, amount: 0.15 }}
-          transition={{ duration: 0.5, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
-          className="lg:col-span-6 relative w-full pt-1"
-        >
+        {/* Right Visual: Clean, Modern Edge-to-Edge Artwork (Immediate LCP Paint) */}
+        <div className="lg:col-span-6 relative w-full pt-1">
           <div className="relative overflow-hidden rounded-2xl aspect-[16/10] min-h-[220px] sm:min-h-[270px] lg:min-h-[320px] xl:min-h-[360px] flex items-center justify-center shadow-2xl">
             <Image
               src={heroImg}
               alt={heroAlt}
               fill
               priority
+              fetchPriority="high"
               sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 45vw"
               className="object-cover object-center rounded-2xl"
               unoptimized={heroImg.startsWith("http") || heroImg.startsWith("data:")}
             />
           </div>
-        </motion.div>
+        </div>
       </div>
 
       {/* SECTION 02: PARTNERS & CLIENT NETWORK TICKER */}
