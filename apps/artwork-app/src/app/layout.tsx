@@ -24,8 +24,14 @@ const cairo = Cairo({
   display: "swap",
 });
 
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL &&
+  !process.env.NEXT_PUBLIC_SITE_URL.includes("artwork-marketing.vercel.app")
+    ? process.env.NEXT_PUBLIC_SITE_URL
+    : "https://www.artwork-adv.com";
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://artwork-marketing.vercel.app"),
+  metadataBase: new URL(SITE_URL),
   title: "Artwork Marketing Solution",
   description:
     "We are Art Work: an interdisciplinary marketing and experiential design collective translating bold cultural visions into arena-scale reality.",
@@ -51,14 +57,15 @@ export const metadata: Metadata = {
     title: "Artwork Marketing Solution",
     description:
       "Interdisciplinary marketing and experiential design collective translating bold cultural visions into arena-scale reality.",
-    url: "https://artwork-solutions.stage",
+    url: SITE_URL,
     siteName: "Artwork Marketing Solution",
     images: [
       {
-        url: "/assets/images/artwork_logo.png",
-        width: 281,
-        height: 295,
-        alt: "Art Work Logo",
+        url: "/assets/images/og-artwork.png",
+        width: 1200,
+        height: 630,
+        alt: "Art Work Marketing Solutions",
+        type: "image/png",
       },
     ],
     locale: "en_US",
@@ -69,7 +76,7 @@ export const metadata: Metadata = {
     title: "Artwork Marketing Solution",
     description:
       "Interdisciplinary marketing and experiential design collective translating bold cultural visions into arena-scale reality.",
-    images: ["/assets/images/artwork_logo.png"],
+    images: ["/assets/images/og-artwork.png"],
   },
 };
 
