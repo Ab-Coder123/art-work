@@ -61,11 +61,12 @@ export const metadata: Metadata = {
     siteName: "Artwork Marketing Solution",
     images: [
       {
-        url: "/assets/images/og-artwork.png?v=2",
+        url: `${SITE_URL}/assets/images/artwork-share-logo.jpg`,
+        secureUrl: `${SITE_URL}/assets/images/artwork-share-logo.jpg`,
         width: 1200,
-        height: 630,
+        height: 627,
         alt: "Art Work Marketing Solutions",
-        type: "image/png",
+        type: "image/jpeg",
       },
     ],
     locale: "en_US",
@@ -76,7 +77,10 @@ export const metadata: Metadata = {
     title: "Artwork Marketing Solution",
     description:
       "Interdisciplinary marketing and experiential design collective translating bold cultural visions into arena-scale reality.",
-    images: ["/assets/images/og-artwork.png?v=2"],
+    images: [`${SITE_URL}/assets/images/artwork-share-logo.jpg`],
+  },
+  other: {
+    image: `${SITE_URL}/assets/images/artwork-share-logo.jpg`,
   },
 };
 
