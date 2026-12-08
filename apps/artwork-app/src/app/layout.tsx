@@ -61,7 +61,7 @@ export const metadata: Metadata = {
     siteName: "Artwork Marketing Solution",
     images: [
       {
-        url: "/assets/images/og-artwork.png",
+        url: "/assets/images/og-artwork.png?v=2",
         width: 1200,
         height: 630,
         alt: "Art Work Marketing Solutions",
@@ -76,7 +76,7 @@ export const metadata: Metadata = {
     title: "Artwork Marketing Solution",
     description:
       "Interdisciplinary marketing and experiential design collective translating bold cultural visions into arena-scale reality.",
-    images: ["/assets/images/og-artwork.png"],
+    images: ["/assets/images/og-artwork.png?v=2"],
   },
 };
 
