@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAdminSessionFromCookies, createAdminClient } from "@art-work/database";
+import {
+  isFtpMediaStorageEnabled,
+  uploadBufferToFtpMedia,
+} from "@/lib/ftpMediaStorage";
 
 function resolveSafeMimeType(file: File): string | null {
   const rawType = (file.type || "").toLowerCase().trim();
@@ -103,6 +107,25 @@ export async function POST(request: NextRequest) {
 
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
+
+    // 1. Prefer Namecheap / External FTPS Media Storage when configured
+    if (isFtpMediaStorageEnabled()) {
+      const ftpResult = await uploadBufferToFtpMedia(storagePath, buffer);
+      if (ftpResult.ok) {
+        return NextResponse.json(
+          {
+            ok: true,
+            url: ftpResult.publicUrl,
+            path: ftpResult.path,
+            filename: file.name,
+            size: file.size,
+            mimeType: resolvedMime,
+            provider: "ftp",
+          },
+          { status: 201 }
+        );
+      }
+    }
 
     const supabase = createAdminClient();
     const { data: uploadData, error: uploadError } = await supabase.storage

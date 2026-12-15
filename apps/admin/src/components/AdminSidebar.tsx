@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   Mail,
   Building2,
+  Sparkles,
 } from "lucide-react";
 
 export function AdminSidebar() {
@@ -50,6 +51,13 @@ export function AdminSidebar() {
       icon: Building2,
       active: pathname.startsWith("/companies"),
       badge: "Partners",
+    },
+    {
+      label: "Site Modes",
+      href: "/modes",
+      icon: Sparkles,
+      active: pathname.startsWith("/modes"),
+      badge: "Modes",
     },
   ];
 

@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAdminSessionFromCookies, createAdminClient } from "@art-work/database";
+import {
+  FTP_MAX_SERVERLESS_BYTES,
+  isFtpMediaStorageEnabled,
+} from "@/lib/ftpMediaStorage";
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB
 
@@ -41,6 +45,17 @@ export async function POST(request: NextRequest) {
         { error: `File size exceeds 50MB limit (${(size / 1024 / 1024).toFixed(1)}MB)` },
         { status: 400 }
       );
+    }
+
+    // When external FTP media storage (e.g. media.artwork-adv.com) is configured,
+    // route files within Vercel's serverless body limit through /api/upload -> FTPS.
+    // Larger PDFs (>4MB) still use direct Supabase signed upload to avoid HTTP 413.
+    if (isFtpMediaStorageEnabled() && size <= FTP_MAX_SERVERLESS_BYTES) {
+      return NextResponse.json({
+        ok: true,
+        useServerUpload: true,
+        provider: "ftp",
+      });
     }
 
     const sanitizedFolder = folder.replace(/[^a-zA-Z0-9_-]/g, "") || "giveaways";

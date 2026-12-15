@@ -656,6 +656,47 @@ export interface BilingualSiteContent {
 }
 
 // ---------------------------------------------------------------------------
+// Seasonal & Experience Site Modes (Christmas Mode & Extensible Themes)
+// ---------------------------------------------------------------------------
+
+export type SeasonalModeKey = "none" | "christmas";
+
+export type ChristmasSnowIntensity = "light" | "medium";
+
+export interface ChristmasModeConfig {
+  enabled: boolean;
+  snowfall: boolean;
+  headerLights: boolean;
+  logoSantaHat: boolean;
+  greetingBanner: boolean;
+  snowIntensity: ChristmasSnowIntensity;
+  greetingEn: string;
+  greetingAr: string;
+}
+
+export interface SiteModesContent {
+  activeMode: SeasonalModeKey;
+  christmas: ChristmasModeConfig;
+  updatedAt?: string;
+}
+
+export const DEFAULT_CHRISTMAS_MODE_CONFIG: ChristmasModeConfig = {
+  enabled: false,
+  snowfall: true,
+  headerLights: true,
+  logoSantaHat: true,
+  greetingBanner: true,
+  snowIntensity: "light",
+  greetingEn: "Season's Greetings from Art Work — Wishing You a Bright & Creative Holiday!",
+  greetingAr: "أطيب التمنيات بموسم أعياد سعيد وعام مليء بالإبداع من Art Work!",
+};
+
+export const DEFAULT_SITE_MODES: SiteModesContent = {
+  activeMode: "none",
+  christmas: DEFAULT_CHRISTMAS_MODE_CONFIG,
+};
+
+// ---------------------------------------------------------------------------
 // Client Inquiry & Lead Submission Types (Phase 08)
 // ---------------------------------------------------------------------------
 

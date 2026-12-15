@@ -451,5 +451,26 @@ iframe {
   background: rgba(220, 184, 88, 0.7);
 }
 
+/* Seasonal Site Modes: Christmas Mode Twinkle Animation */
+@keyframes christmasBulbTwinkle {
+  0%, 100% {
+    opacity: 0.95;
+  }
+  50% {
+    opacity: 0.42;
+  }
+}
+
+.christmas-bulb-twinkle {
+  animation: christmasBulbTwinkle 2.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .christmas-bulb-twinkle {
+    animation: none;
+    opacity: 0.9;
+  }
+}
+
 
 

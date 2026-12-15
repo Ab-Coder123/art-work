@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 const ALLOWED_HOSTS = [
   "rqawbqowfecrxrezdnal.supabase.co",
   "supabase.co",
+  "media.artwork-adv.com",
 ];
 
 /**

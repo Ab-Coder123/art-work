@@ -10,6 +10,9 @@ import { SoundToggle } from "@/components/cinematic/SoundToggle";
 import { LanguageToggle } from "@/components/cinematic/LanguageToggle";
 import { useDoodleStore } from "@/store/useDoodleStore";
 import { useShowcaseStore } from "@/store/useShowcaseStore";
+import { useModesStore } from "@/store/useModesStore";
+import { ChristmasHeaderLights } from "@/components/modes/ChristmasHeaderLights";
+import { ChristmasSantaHat } from "@/components/modes/ChristmasSantaHat";
 import { DEFAULT_LAYOUT_CONTENT, type StudioHeaderProps } from "./types";
 
 export const StudioHeader = React.memo(function StudioHeader({
@@ -20,6 +23,9 @@ export const StudioHeader = React.memo(function StudioHeader({
 }: StudioHeaderProps) {
   const pathname = usePathname();
   const locale = useShowcaseStore((s) => s.locale);
+  const christmasMode = useModesStore((s) => s.modes.christmas);
+  const showSantaHat = christmasMode.enabled && christmasMode.logoSantaHat;
+  const showChristmasLights = christmasMode.enabled && christmasMode.headerLights;
   const isDoodleActive = useDoodleStore((state) => state.isDoodleActive);
   const toggleDoodle = useDoodleStore((state) => state.toggleDoodle);
 
@@ -73,6 +79,7 @@ export const StudioHeader = React.memo(function StudioHeader({
                   priority
                   className="object-contain hidden dark:block"
                 />
+                {showSantaHat && <ChristmasSantaHat />}
               </div>
             </button>
           ) : (
@@ -99,6 +106,7 @@ export const StudioHeader = React.memo(function StudioHeader({
                   priority
                   className="object-contain hidden dark:block"
                 />
+                {showSantaHat && <ChristmasSantaHat />}
               </div>
             </Link>
           )}
@@ -346,6 +354,7 @@ export const StudioHeader = React.memo(function StudioHeader({
           </Link>
         )}
       </div>
+      {showChristmasLights && <ChristmasHeaderLights />}
     </header>
   );
 });

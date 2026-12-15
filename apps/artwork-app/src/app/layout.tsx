@@ -86,6 +86,8 @@ export const metadata: Metadata = {
 
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { FloatingContactWidget } from "@/components/home/FloatingContactWidget";
+import { SeasonalModeHost } from "@/components/modes/SeasonalModeHost";
+import { getInitialSiteModes } from "@/lib/siteModes";
 
 async function resolveRootLocale(): Promise<Locale> {
   try {
@@ -106,7 +108,10 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const initialLocale = await resolveRootLocale();
+  const [initialLocale, initialModes] = await Promise.all([
+    resolveRootLocale(),
+    getInitialSiteModes(),
+  ]);
   const initialDir = initialLocale === "ar" ? "rtl" : "ltr";
   const supabaseOrigin = (() => {
     try {
@@ -122,6 +127,7 @@ export default async function RootLayout({
     <html
       lang={initialLocale}
       dir={initialDir}
+      data-site-mode={initialModes.activeMode}
       suppressHydrationWarning
       className={`${plusJakartaSans.variable} ${permanentMarker.variable} ${cairo.variable} scroll-smooth`}
     >
@@ -140,6 +146,7 @@ export default async function RootLayout({
       </head>
       <body className="bg-white dark:bg-[#0C0C10] text-black dark:text-[#F3F3F5] font-body selection:bg-yellow-400 selection:text-black antialiased overflow-x-hidden relative transition-colors duration-200">
         <ThemeProvider>
+          <SeasonalModeHost initialModes={initialModes} />
           {children}
           <FloatingContactWidget />
         </ThemeProvider>

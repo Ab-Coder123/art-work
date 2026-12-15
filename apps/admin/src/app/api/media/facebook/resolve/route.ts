@@ -6,6 +6,10 @@ import {
   parseFacebookVideoInput,
   buildFacebookEmbedUrl,
 } from "@art-work/database";
+import {
+  isFtpMediaStorageEnabled,
+  uploadBufferToFtpMedia,
+} from "@/lib/ftpMediaStorage";
 
 const TRACKING_PARAMS = [
   "mibextid",
@@ -106,6 +110,14 @@ async function persistFacebookThumbnailToStorage(
     const buffer = Buffer.from(arrayBuffer);
     const key = buildFacebookThumbnailKey(canonicalUrl);
     const storagePath = `facebook-thumbnails/${key}.${resolvedFormat.ext}`;
+
+    // Prefer Namecheap / External FTPS Media Storage when configured
+    if (isFtpMediaStorageEnabled()) {
+      const ftpRes = await uploadBufferToFtpMedia(storagePath, buffer);
+      if (ftpRes.ok) {
+        return ftpRes.publicUrl;
+      }
+    }
 
     const supabase = createAdminClient();
     const { data: uploadData, error: uploadError } = await supabase.storage

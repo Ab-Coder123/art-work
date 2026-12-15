@@ -36,6 +36,7 @@ export * from "./content/default-content";
 export * from "./content/default-content-ar";
 export * from "./content/contract";
 export * from "./content/service";
+export * from "./content/modes";
 
 // Client Lead Intake & Notification Pipeline (Phase 08)
 export * from "./inquiries/types";
