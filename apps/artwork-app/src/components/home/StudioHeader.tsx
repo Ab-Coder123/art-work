@@ -12,7 +12,12 @@ import { useDoodleStore } from "@/store/useDoodleStore";
 import { useShowcaseStore } from "@/store/useShowcaseStore";
 import { useModesStore } from "@/store/useModesStore";
 import { ChristmasHeaderLights } from "@/components/modes/ChristmasHeaderLights";
+import { ChristmasSnowCap } from "@/components/modes/ChristmasSnowCap";
 import { ChristmasSantaHat } from "@/components/modes/ChristmasSantaHat";
+import { RamadanHeaderLanterns } from "@/components/modes/RamadanHeaderLanterns";
+import { RamadanLogoCrescent } from "@/components/modes/RamadanLogoCrescent";
+import { NewYearHeaderSparkle } from "@/components/modes/NewYearHeaderSparkle";
+import { NewYearLogoBadge } from "@/components/modes/NewYearLogoBadge";
 import { DEFAULT_LAYOUT_CONTENT, type StudioHeaderProps } from "./types";
 
 export const StudioHeader = React.memo(function StudioHeader({
@@ -23,9 +28,18 @@ export const StudioHeader = React.memo(function StudioHeader({
 }: StudioHeaderProps) {
   const pathname = usePathname();
   const locale = useShowcaseStore((s) => s.locale);
-  const christmasMode = useModesStore((s) => s.modes.christmas);
-  const showSantaHat = christmasMode.enabled && christmasMode.logoSantaHat;
-  const showChristmasLights = christmasMode.enabled && christmasMode.headerLights;
+  const siteModes = useModesStore((s) => s.modes);
+  const isChristmas = siteModes.activeMode === "christmas" && siteModes.christmas.enabled;
+  const isRamadan = siteModes.activeMode === "ramadan" && Boolean(siteModes.ramadan?.enabled);
+  const isNewYear = siteModes.activeMode === "new_year" && Boolean(siteModes.newYear?.enabled);
+
+  const showSantaHat = isChristmas && siteModes.christmas.logoSantaHat;
+  const showChristmasLights = isChristmas && siteModes.christmas.headerLights;
+  const showChristmasSnowCap = isChristmas && siteModes.christmas.headerSnowCap;
+  const showRamadanCrescent = isRamadan && Boolean(siteModes.ramadan?.logoCrescent);
+  const showRamadanLanterns = isRamadan && Boolean(siteModes.ramadan?.hangingLanterns);
+  const showNewYearBadge = isNewYear && Boolean(siteModes.newYear?.logoStarBadge);
+  const showNewYearSparkle = isNewYear && Boolean(siteModes.newYear?.headerSparkle);
   const isDoodleActive = useDoodleStore((state) => state.isDoodleActive);
   const toggleDoodle = useDoodleStore((state) => state.toggleDoodle);
 
@@ -80,6 +94,10 @@ export const StudioHeader = React.memo(function StudioHeader({
                   className="object-contain hidden dark:block"
                 />
                 {showSantaHat && <ChristmasSantaHat />}
+                {showRamadanCrescent && <RamadanLogoCrescent />}
+                {showNewYearBadge && (
+                  <NewYearLogoBadge yearLabel={siteModes.newYear?.yearLabel || "2027"} />
+                )}
               </div>
             </button>
           ) : (
@@ -107,6 +125,10 @@ export const StudioHeader = React.memo(function StudioHeader({
                   className="object-contain hidden dark:block"
                 />
                 {showSantaHat && <ChristmasSantaHat />}
+                {showRamadanCrescent && <RamadanLogoCrescent />}
+                {showNewYearBadge && (
+                  <NewYearLogoBadge yearLabel={siteModes.newYear?.yearLabel || "2027"} />
+                )}
               </div>
             </Link>
           )}
@@ -354,7 +376,10 @@ export const StudioHeader = React.memo(function StudioHeader({
           </Link>
         )}
       </div>
+      {showChristmasSnowCap && <ChristmasSnowCap />}
       {showChristmasLights && <ChristmasHeaderLights />}
+      {showRamadanLanterns && <RamadanHeaderLanterns />}
+      {showNewYearSparkle && <NewYearHeaderSparkle />}
     </header>
   );
 });

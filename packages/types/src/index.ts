@@ -656,10 +656,10 @@ export interface BilingualSiteContent {
 }
 
 // ---------------------------------------------------------------------------
-// Seasonal & Experience Site Modes (Christmas Mode & Extensible Themes)
+// Seasonal & Experience Site Modes (Christmas, Ramadan & New Year Themes)
 // ---------------------------------------------------------------------------
 
-export type SeasonalModeKey = "none" | "christmas";
+export type SeasonalModeKey = "none" | "christmas" | "ramadan" | "new_year";
 
 export type ChristmasSnowIntensity = "light" | "medium";
 
@@ -667,6 +667,8 @@ export interface ChristmasModeConfig {
   enabled: boolean;
   snowfall: boolean;
   headerLights: boolean;
+  headerSnowCap: boolean;
+  santaBackdrop: boolean;
   logoSantaHat: boolean;
   greetingBanner: boolean;
   snowIntensity: ChristmasSnowIntensity;
@@ -674,9 +676,32 @@ export interface ChristmasModeConfig {
   greetingAr: string;
 }
 
+export interface RamadanModeConfig {
+  enabled: boolean;
+  hangingLanterns: boolean;
+  goldenSparks: boolean;
+  logoCrescent: boolean;
+  greetingBanner: boolean;
+  greetingEn: string;
+  greetingAr: string;
+}
+
+export interface NewYearModeConfig {
+  enabled: boolean;
+  goldConfetti: boolean;
+  headerSparkle: boolean;
+  logoStarBadge: boolean;
+  greetingBanner: boolean;
+  yearLabel: string;
+  greetingEn: string;
+  greetingAr: string;
+}
+
 export interface SiteModesContent {
   activeMode: SeasonalModeKey;
   christmas: ChristmasModeConfig;
+  ramadan: RamadanModeConfig;
+  newYear: NewYearModeConfig;
   updatedAt?: string;
 }
 
@@ -684,6 +709,8 @@ export const DEFAULT_CHRISTMAS_MODE_CONFIG: ChristmasModeConfig = {
   enabled: false,
   snowfall: true,
   headerLights: true,
+  headerSnowCap: true,
+  santaBackdrop: true,
   logoSantaHat: true,
   greetingBanner: true,
   snowIntensity: "light",
@@ -691,9 +718,32 @@ export const DEFAULT_CHRISTMAS_MODE_CONFIG: ChristmasModeConfig = {
   greetingAr: "أطيب التمنيات بموسم أعياد سعيد وعام مليء بالإبداع من Art Work!",
 };
 
+export const DEFAULT_RAMADAN_MODE_CONFIG: RamadanModeConfig = {
+  enabled: false,
+  hangingLanterns: true,
+  goldenSparks: true,
+  logoCrescent: true,
+  greetingBanner: true,
+  greetingEn: "Ramadan Kareem from Art Work — Wishing You Peace, Warmth & Endless Inspiration!",
+  greetingAr: "رمضان كريم من Art Work — كل عام وأنتم بخير وسعادة وإبداع!",
+};
+
+export const DEFAULT_NEW_YEAR_MODE_CONFIG: NewYearModeConfig = {
+  enabled: false,
+  goldConfetti: true,
+  headerSparkle: true,
+  logoStarBadge: true,
+  greetingBanner: true,
+  yearLabel: "2027",
+  greetingEn: "Happy New Year from Art Work — Here's to Bold Ideas & Unforgettable Moments!",
+  greetingAr: "عام جديد سعيد من Art Work — عام مليء بالنجاح والإبداع!",
+};
+
 export const DEFAULT_SITE_MODES: SiteModesContent = {
   activeMode: "none",
   christmas: DEFAULT_CHRISTMAS_MODE_CONFIG,
+  ramadan: DEFAULT_RAMADAN_MODE_CONFIG,
+  newYear: DEFAULT_NEW_YEAR_MODE_CONFIG,
 };
 
 // ---------------------------------------------------------------------------

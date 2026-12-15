@@ -2,8 +2,12 @@ import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   DEFAULT_CHRISTMAS_MODE_CONFIG,
+  DEFAULT_RAMADAN_MODE_CONFIG,
+  DEFAULT_NEW_YEAR_MODE_CONFIG,
   DEFAULT_SITE_MODES,
   type ChristmasModeConfig,
+  type RamadanModeConfig,
+  type NewYearModeConfig,
   type SeasonalModeKey,
   type SiteModesContent,
 } from "@art-work/types";
@@ -14,6 +18,8 @@ export const ChristmasModeConfigSchema = z.object({
   enabled: z.boolean().default(false),
   snowfall: z.boolean().default(true),
   headerLights: z.boolean().default(true),
+  headerSnowCap: z.boolean().default(true),
+  santaBackdrop: z.boolean().default(true),
   logoSantaHat: z.boolean().default(true),
   greetingBanner: z.boolean().default(true),
   snowIntensity: z.enum(["light", "medium"]).default("light"),
@@ -21,9 +27,32 @@ export const ChristmasModeConfigSchema = z.object({
   greetingAr: z.string().trim().min(1).max(200).default(DEFAULT_CHRISTMAS_MODE_CONFIG.greetingAr),
 });
 
+export const RamadanModeConfigSchema = z.object({
+  enabled: z.boolean().default(false),
+  hangingLanterns: z.boolean().default(true),
+  goldenSparks: z.boolean().default(true),
+  logoCrescent: z.boolean().default(true),
+  greetingBanner: z.boolean().default(true),
+  greetingEn: z.string().trim().min(1).max(200).default(DEFAULT_RAMADAN_MODE_CONFIG.greetingEn),
+  greetingAr: z.string().trim().min(1).max(200).default(DEFAULT_RAMADAN_MODE_CONFIG.greetingAr),
+});
+
+export const NewYearModeConfigSchema = z.object({
+  enabled: z.boolean().default(false),
+  goldConfetti: z.boolean().default(true),
+  headerSparkle: z.boolean().default(true),
+  logoStarBadge: z.boolean().default(true),
+  greetingBanner: z.boolean().default(true),
+  yearLabel: z.string().trim().min(2).max(12).default(DEFAULT_NEW_YEAR_MODE_CONFIG.yearLabel),
+  greetingEn: z.string().trim().min(1).max(200).default(DEFAULT_NEW_YEAR_MODE_CONFIG.greetingEn),
+  greetingAr: z.string().trim().min(1).max(200).default(DEFAULT_NEW_YEAR_MODE_CONFIG.greetingAr),
+});
+
 export const SiteModesContentSchema = z.object({
-  activeMode: z.enum(["none", "christmas"]).default("none"),
+  activeMode: z.enum(["none", "christmas", "ramadan", "new_year"]).default("none"),
   christmas: ChristmasModeConfigSchema.default(DEFAULT_CHRISTMAS_MODE_CONFIG),
+  ramadan: RamadanModeConfigSchema.default(DEFAULT_RAMADAN_MODE_CONFIG),
+  newYear: NewYearModeConfigSchema.default(DEFAULT_NEW_YEAR_MODE_CONFIG),
   updatedAt: z.string().optional(),
 });
 
@@ -42,71 +71,103 @@ export interface ModesServiceResult<T> {
   error?: string;
 }
 
+function asObj(v: unknown): Record<string, unknown> {
+  return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+}
+
+function readBool(obj: Record<string, unknown>, key: string, fallback: boolean): boolean {
+  return typeof obj[key] === "boolean" ? (obj[key] as boolean) : fallback;
+}
+
+function readText(obj: Record<string, unknown>, key: string, fallback: string, maxLen = 200): string {
+  const val = obj[key];
+  return typeof val === "string" && val.trim().length > 0 ? val.trim().slice(0, maxLen) : fallback;
+}
+
 /**
  * Safely normalizes any raw database/JSON payload into a valid SiteModesContent object.
- * Keeps `activeMode` synchronized with `christmas.enabled`.
+ * Guarantees mutually exclusive activeMode across christmas / ramadan / new_year / none.
  */
 export function normalizeSiteModes(raw: unknown): SiteModesContent {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     return {
-      ...DEFAULT_SITE_MODES,
+      activeMode: "none",
       christmas: { ...DEFAULT_CHRISTMAS_MODE_CONFIG },
+      ramadan: { ...DEFAULT_RAMADAN_MODE_CONFIG },
+      newYear: { ...DEFAULT_NEW_YEAR_MODE_CONFIG },
     };
   }
 
   const obj = raw as Record<string, unknown>;
-  const rawChristmas =
-    obj.christmas && typeof obj.christmas === "object" && !Array.isArray(obj.christmas)
-      ? (obj.christmas as Record<string, unknown>)
-      : {};
+  const rawChristmas = asObj(obj.christmas);
+  const rawRamadan = asObj(obj.ramadan);
+  const rawNewYear = asObj(obj.newYear);
 
-  const parsedChristmas: ChristmasModeConfig = {
-    enabled:
-      typeof rawChristmas.enabled === "boolean"
-        ? rawChristmas.enabled
-        : obj.activeMode === "christmas",
-    snowfall:
-      typeof rawChristmas.snowfall === "boolean"
-        ? rawChristmas.snowfall
-        : DEFAULT_CHRISTMAS_MODE_CONFIG.snowfall,
-    headerLights:
-      typeof rawChristmas.headerLights === "boolean"
-        ? rawChristmas.headerLights
-        : DEFAULT_CHRISTMAS_MODE_CONFIG.headerLights,
-    logoSantaHat:
-      typeof rawChristmas.logoSantaHat === "boolean"
-        ? rawChristmas.logoSantaHat
-        : DEFAULT_CHRISTMAS_MODE_CONFIG.logoSantaHat,
-    greetingBanner:
-      typeof rawChristmas.greetingBanner === "boolean"
-        ? rawChristmas.greetingBanner
-        : DEFAULT_CHRISTMAS_MODE_CONFIG.greetingBanner,
+  const christmasEnabled = readBool(rawChristmas, "enabled", obj.activeMode === "christmas");
+  const ramadanEnabled = readBool(rawRamadan, "enabled", obj.activeMode === "ramadan");
+  const newYearEnabled = readBool(rawNewYear, "enabled", obj.activeMode === "new_year");
+
+  let activeMode: SeasonalModeKey = "none";
+  if (obj.activeMode === "christmas" && christmasEnabled) {
+    activeMode = "christmas";
+  } else if (obj.activeMode === "ramadan" && ramadanEnabled) {
+    activeMode = "ramadan";
+  } else if (obj.activeMode === "new_year" && newYearEnabled) {
+    activeMode = "new_year";
+  } else if (christmasEnabled) {
+    activeMode = "christmas";
+  } else if (ramadanEnabled) {
+    activeMode = "ramadan";
+  } else if (newYearEnabled) {
+    activeMode = "new_year";
+  }
+
+  const christmas: ChristmasModeConfig = {
+    enabled: activeMode === "christmas",
+    snowfall: readBool(rawChristmas, "snowfall", DEFAULT_CHRISTMAS_MODE_CONFIG.snowfall),
+    headerLights: readBool(rawChristmas, "headerLights", DEFAULT_CHRISTMAS_MODE_CONFIG.headerLights),
+    headerSnowCap: readBool(rawChristmas, "headerSnowCap", DEFAULT_CHRISTMAS_MODE_CONFIG.headerSnowCap),
+    santaBackdrop: readBool(rawChristmas, "santaBackdrop", DEFAULT_CHRISTMAS_MODE_CONFIG.santaBackdrop),
+    logoSantaHat: readBool(rawChristmas, "logoSantaHat", DEFAULT_CHRISTMAS_MODE_CONFIG.logoSantaHat),
+    greetingBanner: readBool(rawChristmas, "greetingBanner", DEFAULT_CHRISTMAS_MODE_CONFIG.greetingBanner),
     snowIntensity:
       rawChristmas.snowIntensity === "medium" || rawChristmas.snowIntensity === "light"
         ? rawChristmas.snowIntensity
         : DEFAULT_CHRISTMAS_MODE_CONFIG.snowIntensity,
-    greetingEn:
-      typeof rawChristmas.greetingEn === "string" && rawChristmas.greetingEn.trim().length > 0
-        ? rawChristmas.greetingEn.trim().slice(0, 200)
-        : DEFAULT_CHRISTMAS_MODE_CONFIG.greetingEn,
-    greetingAr:
-      typeof rawChristmas.greetingAr === "string" && rawChristmas.greetingAr.trim().length > 0
-        ? rawChristmas.greetingAr.trim().slice(0, 200)
-        : DEFAULT_CHRISTMAS_MODE_CONFIG.greetingAr,
+    greetingEn: readText(rawChristmas, "greetingEn", DEFAULT_CHRISTMAS_MODE_CONFIG.greetingEn),
+    greetingAr: readText(rawChristmas, "greetingAr", DEFAULT_CHRISTMAS_MODE_CONFIG.greetingAr),
   };
 
-  const activeMode: SeasonalModeKey = parsedChristmas.enabled ? "christmas" : "none";
+  const ramadan: RamadanModeConfig = {
+    enabled: activeMode === "ramadan",
+    hangingLanterns: readBool(rawRamadan, "hangingLanterns", DEFAULT_RAMADAN_MODE_CONFIG.hangingLanterns),
+    goldenSparks: readBool(rawRamadan, "goldenSparks", DEFAULT_RAMADAN_MODE_CONFIG.goldenSparks),
+    logoCrescent: readBool(rawRamadan, "logoCrescent", DEFAULT_RAMADAN_MODE_CONFIG.logoCrescent),
+    greetingBanner: readBool(rawRamadan, "greetingBanner", DEFAULT_RAMADAN_MODE_CONFIG.greetingBanner),
+    greetingEn: readText(rawRamadan, "greetingEn", DEFAULT_RAMADAN_MODE_CONFIG.greetingEn),
+    greetingAr: readText(rawRamadan, "greetingAr", DEFAULT_RAMADAN_MODE_CONFIG.greetingAr),
+  };
+
+  const newYear: NewYearModeConfig = {
+    enabled: activeMode === "new_year",
+    goldConfetti: readBool(rawNewYear, "goldConfetti", DEFAULT_NEW_YEAR_MODE_CONFIG.goldConfetti),
+    headerSparkle: readBool(rawNewYear, "headerSparkle", DEFAULT_NEW_YEAR_MODE_CONFIG.headerSparkle),
+    logoStarBadge: readBool(rawNewYear, "logoStarBadge", DEFAULT_NEW_YEAR_MODE_CONFIG.logoStarBadge),
+    greetingBanner: readBool(rawNewYear, "greetingBanner", DEFAULT_NEW_YEAR_MODE_CONFIG.greetingBanner),
+    yearLabel: readText(rawNewYear, "yearLabel", DEFAULT_NEW_YEAR_MODE_CONFIG.yearLabel, 12),
+    greetingEn: readText(rawNewYear, "greetingEn", DEFAULT_NEW_YEAR_MODE_CONFIG.greetingEn),
+    greetingAr: readText(rawNewYear, "greetingAr", DEFAULT_NEW_YEAR_MODE_CONFIG.greetingAr),
+  };
 
   return {
     activeMode,
-    christmas: parsedChristmas,
+    christmas,
+    ramadan,
+    newYear,
     updatedAt: typeof obj.updatedAt === "string" ? obj.updatedAt : undefined,
   };
 }
 
-/**
- * In-memory Modes repository for deterministic unit tests and offline fallback.
- */
 export function createInMemoryModesRepository(
   initial: Partial<SiteModesContent> = {}
 ): ModesRepository {
@@ -126,10 +187,6 @@ export function createInMemoryModesRepository(
   };
 }
 
-/**
- * Supabase repository backed by the existing `public.site_content` table (`section_key = 'modes'`).
- * Inherits RLS policies (public read published, admin write) and Postgres audit triggers automatically.
- */
 export function createSupabaseModesRepository(supabase: SupabaseClient): ModesRepository {
   return {
     async getModes(): Promise<SiteModesContent> {

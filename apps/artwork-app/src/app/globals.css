@@ -451,7 +451,7 @@ iframe {
   background: rgba(220, 184, 88, 0.7);
 }
 
-/* Seasonal Site Modes: Christmas Mode Twinkle Animation */
+/* Seasonal Site Modes Animations */
 @keyframes christmasBulbTwinkle {
   0%, 100% {
     opacity: 0.95;
@@ -461,14 +461,52 @@ iframe {
   }
 }
 
+@keyframes christmasSantaGlide {
+  0% {
+    transform: translate3d(-320px, 14px, 0) rotate(-2deg);
+  }
+  50% {
+    transform: translate3d(50vw, -10px, 0) rotate(1.5deg);
+  }
+  100% {
+    transform: translate3d(calc(100vw + 320px), 10px, 0) rotate(-1deg);
+  }
+}
+
+@keyframes ramadanLanternSway {
+  0%, 100% {
+    transform: rotate(-3.5deg);
+  }
+  50% {
+    transform: rotate(3.5deg);
+  }
+}
+
 .christmas-bulb-twinkle {
   animation: christmasBulbTwinkle 2.6s ease-in-out infinite;
 }
 
+.christmas-santa-flight {
+  animation: christmasSantaGlide 36s linear infinite;
+  will-change: transform;
+}
+
+.ramadan-lantern-sway {
+  animation: ramadanLanternSway 4.8s ease-in-out infinite;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .christmas-bulb-twinkle {
+  .christmas-bulb-twinkle,
+  .christmas-santa-flight,
+  .ramadan-lantern-sway {
     animation: none;
+  }
+  .christmas-bulb-twinkle {
     opacity: 0.9;
+  }
+  .christmas-santa-flight {
+    display: none;
   }
 }
 

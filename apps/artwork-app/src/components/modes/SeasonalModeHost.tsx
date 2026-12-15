@@ -11,13 +11,23 @@ const ChristmasModeExperience = dynamic(
   { ssr: false }
 );
 
+const RamadanModeExperience = dynamic(
+  () => import("./RamadanModeExperience").then((m) => m.RamadanModeExperience),
+  { ssr: false }
+);
+
+const NewYearModeExperience = dynamic(
+  () => import("./NewYearModeExperience").then((m) => m.NewYearModeExperience),
+  { ssr: false }
+);
+
 interface SeasonalModeHostProps {
   initialModes: SiteModesContent;
 }
 
 /**
- * Hydrates SSR Site Modes into Zustand and lazy-loads seasonal visual effects
- * ONLY when a mode is enabled — guaranteeing 0 KB extra JS when disabled.
+ * Hydrates SSR Site Modes into Zustand and lazy-loads ONLY the active seasonal experience
+ * (Christmas, Ramadan, or New Year) — guaranteeing 0 KB extra JS when disabled.
  */
 export function SeasonalModeHost({ initialModes }: SeasonalModeHostProps) {
   const modes = useModesStore((s) => s.modes);
@@ -36,9 +46,17 @@ export function SeasonalModeHost({ initialModes }: SeasonalModeHostProps) {
     }
   }, [activeModes.activeMode]);
 
-  if (!activeModes.christmas.enabled) {
-    return null;
+  if (activeModes.activeMode === "christmas" && activeModes.christmas.enabled) {
+    return <ChristmasModeExperience config={activeModes.christmas} />;
   }
 
-  return <ChristmasModeExperience config={activeModes.christmas} />;
+  if (activeModes.activeMode === "ramadan" && activeModes.ramadan?.enabled) {
+    return <RamadanModeExperience config={activeModes.ramadan} />;
+  }
+
+  if (activeModes.activeMode === "new_year" && activeModes.newYear?.enabled) {
+    return <NewYearModeExperience config={activeModes.newYear} />;
+  }
+
+  return null;
 }

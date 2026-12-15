@@ -14,10 +14,14 @@ import {
   Moon,
   PartyPopper,
   AlertCircle,
+  CloudSnow,
+  Flame,
+  Star,
 } from "lucide-react";
 import {
   DEFAULT_SITE_MODES,
   type ChristmasSnowIntensity,
+  type SeasonalModeKey,
   type SiteModesContent,
 } from "@art-work/types";
 import { apiFetchWithCsrf } from "@/lib/csrf";
@@ -82,6 +86,13 @@ function ToggleSwitch({
   );
 }
 
+const MODE_LABELS: Record<SeasonalModeKey, string> = {
+  none: "Normal Studio Mode",
+  christmas: "Christmas Mode 🎄",
+  ramadan: "Ramadan Mode 🌙",
+  new_year: "New Year Mode 🎆",
+};
+
 export default function AdminModesPage() {
   const [modes, setModes] = useState<SiteModesContent>(DEFAULT_SITE_MODES);
   const [isLoading, setIsLoading] = useState(true);
@@ -104,11 +115,17 @@ export default function AdminModesPage() {
       .then((res) => (res.ok ? res.json() : DEFAULT_SITE_MODES))
       .then((data: SiteModesContent) => {
         if (mounted && data && data.christmas) {
-          setModes(data);
+          setModes({
+            ...DEFAULT_SITE_MODES,
+            ...data,
+            christmas: { ...DEFAULT_SITE_MODES.christmas, ...data.christmas },
+            ramadan: { ...DEFAULT_SITE_MODES.ramadan, ...(data.ramadan || {}) },
+            newYear: { ...DEFAULT_SITE_MODES.newYear, ...(data.newYear || {}) },
+          });
         }
       })
       .catch(() => {
-        // Keep clean defaults
+        // Keep defaults
       })
       .finally(() => {
         if (mounted) setIsLoading(false);
@@ -150,63 +167,94 @@ export default function AdminModesPage() {
     [showToast]
   );
 
-  const handleToggleChristmasMain = async (enabled: boolean) => {
+  // Mutually exclusive mode activator (enabling one automatically disables others)
+  const handleToggleMasterMode = async (
+    target: Exclude<SeasonalModeKey, "none">,
+    enabled: boolean
+  ) => {
+    const nextActive: SeasonalModeKey = enabled ? target : "none";
     const next: SiteModesContent = {
       ...modes,
-      activeMode: enabled ? "christmas" : "none",
-      christmas: {
-        ...modes.christmas,
-        enabled,
-      },
+      activeMode: nextActive,
+      christmas: { ...modes.christmas, enabled: nextActive === "christmas" },
+      ramadan: { ...modes.ramadan, enabled: nextActive === "ramadan" },
+      newYear: { ...modes.newYear, enabled: nextActive === "new_year" },
     };
     setModes(next);
     await persistModes(
       next,
       enabled
-        ? "Christmas Mode is now LIVE on the public website!"
-        : "Christmas Mode disabled — site restored to Normal Mode."
+        ? `${MODE_LABELS[target]} is now LIVE on the public website!`
+        : "Seasonal mode disabled — site restored to Normal Studio Mode."
     );
   };
 
-  const handleToggleSubOption = async (
-    key: "snowfall" | "headerLights" | "logoSantaHat" | "greetingBanner",
+  const handleToggleChristmasOption = async (
+    key:
+      | "snowfall"
+      | "headerLights"
+      | "headerSnowCap"
+      | "santaBackdrop"
+      | "logoSantaHat"
+      | "greetingBanner",
     value: boolean
   ) => {
     const next: SiteModesContent = {
       ...modes,
-      christmas: {
-        ...modes.christmas,
-        [key]: value,
-      },
+      christmas: { ...modes.christmas, [key]: value },
     };
     setModes(next);
-    await persistModes(next, "Christmas visual settings updated.");
+    await persistModes(next, "Christmas Mode settings updated.");
   };
 
   const handleSnowIntensity = async (intensity: ChristmasSnowIntensity) => {
     const next: SiteModesContent = {
       ...modes,
-      christmas: {
-        ...modes.christmas,
-        snowIntensity: intensity,
-      },
+      christmas: { ...modes.christmas, snowIntensity: intensity },
     };
     setModes(next);
     await persistModes(next, `Snowfall intensity set to ${intensity}.`);
   };
 
-  const handleSaveGreetings = async (e: React.FormEvent) => {
-    e.preventDefault();
-    await persistModes(modes, "Holiday greeting messages saved & published.");
+  const handleToggleRamadanOption = async (
+    key: "hangingLanterns" | "goldenSparks" | "logoCrescent" | "greetingBanner",
+    value: boolean
+  ) => {
+    const next: SiteModesContent = {
+      ...modes,
+      ramadan: { ...modes.ramadan, [key]: value },
+    };
+    setModes(next);
+    await persistModes(next, "Ramadan Mode settings updated.");
   };
 
-  const isChristmasActive = modes.christmas.enabled;
+  const handleToggleNewYearOption = async (
+    key: "goldConfetti" | "headerSparkle" | "logoStarBadge" | "greetingBanner",
+    value: boolean
+  ) => {
+    const next: SiteModesContent = {
+      ...modes,
+      newYear: { ...modes.newYear, [key]: value },
+    };
+    setModes(next);
+    await persistModes(next, "New Year Mode settings updated.");
+  };
+
+  const handleSaveText = async (e: React.FormEvent, label: string) => {
+    e.preventDefault();
+    await persistModes(modes, `${label} saved & published.`);
+  };
+
+  const isChristmasActive = modes.activeMode === "christmas" && modes.christmas.enabled;
+  const isRamadanActive = modes.activeMode === "ramadan" && modes.ramadan.enabled;
+  const isNewYearActive = modes.activeMode === "new_year" && modes.newYear.enabled;
+  const hasAnyActive = modes.activeMode !== "none";
 
   return (
     <div className="min-h-screen flex flex-col">
       <AdminHeader
         title="Site Modes & Seasonal Experiences"
-        subtitle="Activate or deactivate live visual themes across the public Art Work website with a single toggle."
+        subtitle="Activate Christmas, Ramadan, or New Year experiences across the public Art Work website with a single toggle."
         action={
           <a
             href="https://www.artwork-adv.com"
@@ -221,7 +269,7 @@ export default function AdminModesPage() {
       />
 
       <main className="p-8 max-w-6xl w-full mx-auto space-y-6">
-        {/* Toast Banner */}
+        {/* Toast Notification */}
         {toast && (
           <div
             role="status"
@@ -245,7 +293,7 @@ export default function AdminModesPage() {
           <div className="flex items-center gap-3.5">
             <div
               className={`w-11 h-11 rounded-xl flex items-center justify-center border ${
-                isChristmasActive
+                hasAnyActive
                   ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-400"
                   : "bg-yellow-400/10 border-yellow-400/25 text-yellow-400"
               }`}
@@ -254,23 +302,23 @@ export default function AdminModesPage() {
             </div>
             <div>
               <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-                Current Active Public Mode
+                Current Active Public Mode (Only 1 Mode Active At A Time)
               </div>
               <div className="text-base font-bold text-white flex items-center gap-2 mt-0.5">
-                <span>{isChristmasActive ? "Christmas Mode" : "Normal Studio Mode"}</span>
+                <span>{MODE_LABELS[modes.activeMode]}</span>
                 <span
                   className={`inline-flex items-center gap-1 text-[10px] font-mono uppercase px-2 py-0.5 rounded-full border ${
-                    isChristmasActive
+                    hasAnyActive
                       ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
                       : "bg-zinc-800 text-zinc-400 border-zinc-700"
                   }`}
                 >
                   <span
                     className={`w-1.5 h-1.5 rounded-full ${
-                      isChristmasActive ? "bg-emerald-400 animate-pulse" : "bg-zinc-500"
+                      hasAnyActive ? "bg-emerald-400 animate-pulse" : "bg-zinc-500"
                     }`}
                   />
-                  {isChristmasActive ? "LIVE" : "DEFAULT"}
+                  {hasAnyActive ? "LIVE" : "DEFAULT"}
                 </span>
               </div>
             </div>
@@ -280,12 +328,10 @@ export default function AdminModesPage() {
             {isSaving ? (
               <span className="inline-flex items-center gap-2 text-yellow-400">
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                Syncing to Supabase & Revalidating...
+                Syncing to Supabase &amp; Revalidating...
               </span>
             ) : modes.updatedAt ? (
-              <span>
-                Last updated: {new Date(modes.updatedAt).toLocaleString()}
-              </span>
+              <span>Last updated: {new Date(modes.updatedAt).toLocaleString()}</span>
             ) : (
               <span>Zero-overhead lazy loading when disabled</span>
             )}
@@ -298,16 +344,17 @@ export default function AdminModesPage() {
             <span>Loading site modes configuration...</span>
           </div>
         ) : (
-          <>
-            {/* Primary Active Card: Christmas Mode */}
+          <div className="space-y-6">
+            {/* ==============================================================
+                1. CHRISTMAS MODE CARD
+               ============================================================== */}
             <section
               className={`rounded-2xl border transition-all overflow-hidden ${
                 isChristmasActive
-                  ? "border-emerald-500/40 bg-gradient-to-br from-[#141923] via-[#14141e] to-[#1a1319]"
+                  ? "border-emerald-500/45 bg-gradient-to-br from-[#141923] via-[#14141e] to-[#1a1319]"
                   : "border-[#262638] bg-[#14141e]"
               }`}
             >
-              {/* Card Header with Master Toggle */}
               <div className="p-6 border-b border-[#262638] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-start gap-4">
                   <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-rose-600/25 via-amber-400/20 to-emerald-600/25 border border-amber-400/30 flex items-center justify-center text-2xl shrink-0">
@@ -321,9 +368,9 @@ export default function AdminModesPage() {
                       </span>
                     </div>
                     <p className="text-xs text-zinc-400 mt-1 max-w-xl">
-                      Adds subtle 60fps canvas snowfall, warm gold/crimson/emerald header fairy lights,
-                      a playful Santa hat accent on the Art Work navbar logo, and a dismissible bilingual
-                      holiday greeting bar.
+                      Full winter atmosphere: 60fps snowfall, frosted snow cap over the navbar,
+                      gliding Santa &amp; sleigh sky backdrop, twinkling header lights, logo Santa hat,
+                      and bilingual greeting ribbon.
                     </p>
                   </div>
                 </div>
@@ -339,110 +386,88 @@ export default function AdminModesPage() {
                   <ToggleSwitch
                     checked={isChristmasActive}
                     disabled={isSaving}
-                    onChange={handleToggleChristmasMain}
+                    onChange={(v) => handleToggleMasterMode("christmas", v)}
                     label="Toggle Christmas Mode"
                     size="lg"
                   />
                 </div>
               </div>
 
-              {/* Live Mini Preview Strip */}
+              {/* Live Preview Strip */}
               <div className="px-6 py-4 bg-[#0d0d14] border-b border-[#262638]">
                 <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-500 mb-2">
-                  Live Header & Greeting Preview
+                  Christmas Live Preview
                 </div>
                 <div className="rounded-xl border border-[#262638] bg-[#13131c] overflow-hidden">
-                  {/* Mock Navbar */}
                   <div className="px-4 py-2.5 flex items-center justify-between border-b border-white/5">
                     <div className="flex items-center gap-2.5">
                       <div className="relative w-8 h-8 rounded-lg bg-yellow-400 text-black font-black text-xs flex items-center justify-center">
                         AW
-                        {isChristmasActive && modes.christmas.logoSantaHat && (
-                          <span
-                            className="absolute -top-2.5 -right-2 text-sm leading-none select-none"
-                            aria-hidden="true"
-                          >
+                        {modes.christmas.logoSantaHat && (
+                          <span className="absolute -top-2.5 -right-2 text-sm leading-none" aria-hidden="true">
                             🎅
                           </span>
                         )}
                       </div>
-                      <span className="text-xs font-bold text-white tracking-wide">
-                        ART WORK
-                      </span>
+                      <span className="text-xs font-bold text-white tracking-wide">ART WORK</span>
                     </div>
-                    <div className="flex items-center gap-2 text-[10px] font-mono text-zinc-400">
-                      <span>HOME</span>
-                      <span>WHY US</span>
-                      <span>GALLERY</span>
+                    <div className="text-[10px] font-mono text-zinc-400 flex items-center gap-2">
+                      {modes.christmas.santaBackdrop && <span>🛷 Santa Sky</span>}
+                      {modes.christmas.headerSnowCap && <span>❄️ Frost Cap</span>}
                     </div>
                   </div>
-
-                  {/* Mock Fairy Lights */}
-                  {isChristmasActive && modes.christmas.headerLights && (
+                  {modes.christmas.headerSnowCap && (
+                    <div className="h-1.5 bg-gradient-to-r from-sky-100 via-white to-sky-100 opacity-90" />
+                  )}
+                  {modes.christmas.headerLights && (
                     <div className="px-4 py-1.5 flex items-center justify-between bg-[#0e0e16]">
                       {PREVIEW_BULB_COLORS.map((color, idx) => (
                         <span
                           key={idx}
                           className="w-2 h-2 rounded-full"
-                          style={{
-                            backgroundColor: color,
-                            boxShadow: `0 0 8px ${color}`,
-                          }}
+                          style={{ backgroundColor: color, boxShadow: `0 0 8px ${color}` }}
                         />
                       ))}
                     </div>
                   )}
-
-                  {/* Mock Greeting Bar */}
-                  {isChristmasActive && modes.christmas.greetingBanner && (
+                  {modes.christmas.greetingBanner && (
                     <div className="px-4 py-1.5 bg-gradient-to-r from-[#1a1319] via-[#1c1a12] to-[#111d17] text-center text-[11px] font-medium text-amber-200 border-t border-amber-400/20">
                       ✨ {modes.christmas.greetingEn}
-                    </div>
-                  )}
-
-                  {!isChristmasActive && (
-                    <div className="px-4 py-2 text-center text-[11px] font-mono text-zinc-500">
-                      Christmas Mode is currently OFF — normal clean Art Work interface active.
                     </div>
                   )}
                 </div>
               </div>
 
-              {/* Granular Visual Controls */}
-              <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* Sub-toggle 1: Snowfall */}
+              {/* Granular Controls */}
+              <div className="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 <div className="rounded-xl border border-[#262638] bg-[#101018] p-4 flex flex-col justify-between gap-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-start gap-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-start gap-2.5">
                       <Snowflake className="w-4 h-4 text-sky-400 mt-0.5 shrink-0" />
                       <div>
-                        <div className="text-sm font-semibold text-white">
-                          60fps Canvas Snowfall
-                        </div>
-                        <p className="text-xs text-zinc-400 mt-0.5">
-                          Gentle pooled snow particles that adapt to Light &amp; Dark themes.
-                        </p>
+                        <div className="text-sm font-semibold text-white">60fps Snowfall</div>
+                        <p className="text-xs text-zinc-400 mt-0.5">Pooled canvas snow particles.</p>
                       </div>
                     </div>
                     <ToggleSwitch
                       checked={modes.christmas.snowfall}
                       disabled={isSaving}
-                      onChange={(v) => handleToggleSubOption("snowfall", v)}
+                      onChange={(v) => handleToggleChristmasOption("snowfall", v)}
                       label="Toggle Snowfall"
                     />
                   </div>
-                  <div className="flex items-center gap-2 pt-1">
-                    <span className="text-[11px] font-mono text-zinc-400">Intensity:</span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-mono text-zinc-400">Density:</span>
                     {(["light", "medium"] as ChristmasSnowIntensity[]).map((lvl) => (
                       <button
                         key={lvl}
                         type="button"
                         disabled={isSaving || !modes.christmas.snowfall}
                         onClick={() => handleSnowIntensity(lvl)}
-                        className={`px-2.5 py-1 rounded-md text-[11px] font-mono uppercase border transition-colors cursor-pointer disabled:opacity-40 ${
+                        className={`px-2 py-0.5 rounded text-[11px] font-mono uppercase border cursor-pointer disabled:opacity-40 ${
                           modes.christmas.snowIntensity === lvl
                             ? "bg-yellow-400 text-black border-yellow-400 font-bold"
-                            : "bg-[#181824] text-zinc-300 border-[#2d2d42] hover:border-zinc-500"
+                            : "bg-[#181824] text-zinc-300 border-[#2d2d42]"
                         }`}
                       >
                         {lvl}
@@ -451,81 +476,95 @@ export default function AdminModesPage() {
                   </div>
                 </div>
 
-                {/* Sub-toggle 2: Header Lights */}
-                <div className="rounded-xl border border-[#262638] bg-[#101018] p-4 flex items-start justify-between gap-3">
-                  <div className="flex items-start gap-3">
+                <div className="rounded-xl border border-[#262638] bg-[#101018] p-4 flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2.5">
+                    <CloudSnow className="w-4 h-4 text-sky-200 mt-0.5 shrink-0" />
+                    <div>
+                      <div className="text-sm font-semibold text-white">Top Snow Frost Cap</div>
+                      <p className="text-xs text-zinc-400 mt-0.5">Soft snowdrift along the header edge.</p>
+                    </div>
+                  </div>
+                  <ToggleSwitch
+                    checked={modes.christmas.headerSnowCap}
+                    disabled={isSaving}
+                    onChange={(v) => handleToggleChristmasOption("headerSnowCap", v)}
+                    label="Toggle Header Snow Cap"
+                  />
+                </div>
+
+                <div className="rounded-xl border border-[#262638] bg-[#101018] p-4 flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2.5">
+                    <span className="text-base leading-none mt-0.5" aria-hidden="true">🛷</span>
+                    <div>
+                      <div className="text-sm font-semibold text-white">Santa &amp; Sleigh Backdrop</div>
+                      <p className="text-xs text-zinc-400 mt-0.5">Gliding Santa sleigh &amp; moon in sky.</p>
+                    </div>
+                  </div>
+                  <ToggleSwitch
+                    checked={modes.christmas.santaBackdrop}
+                    disabled={isSaving}
+                    onChange={(v) => handleToggleChristmasOption("santaBackdrop", v)}
+                    label="Toggle Santa Backdrop"
+                  />
+                </div>
+
+                <div className="rounded-xl border border-[#262638] bg-[#101018] p-4 flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2.5">
                     <Lightbulb className="w-4 h-4 text-amber-400 mt-0.5 shrink-0" />
                     <div>
-                      <div className="text-sm font-semibold text-white">
-                        Header Fairy Lights
-                      </div>
-                      <p className="text-xs text-zinc-400 mt-0.5">
-                        Warm gold, crimson, and pine-green twinkling lights draped cleanly under the navbar.
-                      </p>
+                      <div className="text-sm font-semibold text-white">Header Fairy Lights</div>
+                      <p className="text-xs text-zinc-400 mt-0.5">Gold, crimson &amp; pine twinkling bulbs.</p>
                     </div>
                   </div>
                   <ToggleSwitch
                     checked={modes.christmas.headerLights}
                     disabled={isSaving}
-                    onChange={(v) => handleToggleSubOption("headerLights", v)}
+                    onChange={(v) => handleToggleChristmasOption("headerLights", v)}
                     label="Toggle Header Lights"
                   />
                 </div>
 
-                {/* Sub-toggle 3: Logo Santa Hat */}
-                <div className="rounded-xl border border-[#262638] bg-[#101018] p-4 flex items-start justify-between gap-3">
-                  <div className="flex items-start gap-3">
-                    <span className="text-base leading-none mt-0.5" aria-hidden="true">
-                      🎅
-                    </span>
+                <div className="rounded-xl border border-[#262638] bg-[#101018] p-4 flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2.5">
+                    <span className="text-base leading-none mt-0.5" aria-hidden="true">🎅</span>
                     <div>
-                      <div className="text-sm font-semibold text-white">
-                        Logo Santa Hat Accent
-                      </div>
-                      <p className="text-xs text-zinc-400 mt-0.5">
-                        Crisp vector Santa hat perched on the corner of the Art Work navbar logo.
-                      </p>
+                      <div className="text-sm font-semibold text-white">Logo Santa Hat</div>
+                      <p className="text-xs text-zinc-400 mt-0.5">Vector Santa hat on navbar logo.</p>
                     </div>
                   </div>
                   <ToggleSwitch
                     checked={modes.christmas.logoSantaHat}
                     disabled={isSaving}
-                    onChange={(v) => handleToggleSubOption("logoSantaHat", v)}
+                    onChange={(v) => handleToggleChristmasOption("logoSantaHat", v)}
                     label="Toggle Logo Santa Hat"
                   />
                 </div>
 
-                {/* Sub-toggle 4: Greeting Banner */}
-                <div className="rounded-xl border border-[#262638] bg-[#101018] p-4 flex items-start justify-between gap-3">
-                  <div className="flex items-start gap-3">
+                <div className="rounded-xl border border-[#262638] bg-[#101018] p-4 flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2.5">
                     <Gift className="w-4 h-4 text-rose-400 mt-0.5 shrink-0" />
                     <div>
-                      <div className="text-sm font-semibold text-white">
-                        Holiday Greeting Ribbon
-                      </div>
-                      <p className="text-xs text-zinc-400 mt-0.5">
-                        Dismissible bilingual festive message ribbon displayed cleanly beneath the header.
-                      </p>
+                      <div className="text-sm font-semibold text-white">Greeting Ribbon</div>
+                      <p className="text-xs text-zinc-400 mt-0.5">Dismissible EN/AR holiday pill.</p>
                     </div>
                   </div>
                   <ToggleSwitch
                     checked={modes.christmas.greetingBanner}
                     disabled={isSaving}
-                    onChange={(v) => handleToggleSubOption("greetingBanner", v)}
-                    label="Toggle Greeting Banner"
+                    onChange={(v) => handleToggleChristmasOption("greetingBanner", v)}
+                    label="Toggle Christmas Greeting"
                   />
                 </div>
               </div>
 
-              {/* Bilingual Greeting Text Customization */}
               <form
-                onSubmit={handleSaveGreetings}
+                onSubmit={(e) => handleSaveText(e, "Christmas greeting")}
                 className="px-6 pb-6 pt-2 border-t border-[#262638]/70 space-y-4"
               >
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4">
                   <div>
                     <label className="block text-xs font-mono uppercase text-zinc-400 mb-1.5">
-                      Greeting Message (English)
+                      Christmas Greeting (EN)
                     </label>
                     <input
                       type="text"
@@ -538,12 +577,11 @@ export default function AdminModesPage() {
                         }))
                       }
                       className="w-full px-3.5 py-2.5 rounded-lg bg-[#0d0d14] border border-[#2a2a3e] focus:border-yellow-400 focus:outline-none text-sm text-white"
-                      placeholder="Season's Greetings from Art Work!"
                     />
                   </div>
                   <div dir="rtl">
                     <label className="block text-xs font-mono text-zinc-400 mb-1.5">
-                      رسالة التهنئة (بالعربية)
+                      رسالة تهنئة الكريسماس (بالعربية)
                     </label>
                     <input
                       type="text"
@@ -556,7 +594,6 @@ export default function AdminModesPage() {
                         }))
                       }
                       className="w-full px-3.5 py-2.5 rounded-lg bg-[#0d0d14] border border-[#2a2a3e] focus:border-yellow-400 focus:outline-none text-sm text-white"
-                      placeholder="أطيب التمنيات بموسم أعياد سعيد من Art Work!"
                     />
                   </div>
                 </div>
@@ -564,56 +601,364 @@ export default function AdminModesPage() {
                   <button
                     type="submit"
                     disabled={isSaving}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-yellow-400 hover:bg-yellow-300 text-black font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-yellow-400 hover:bg-yellow-300 text-black font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer disabled:opacity-50"
                   >
-                    {isSaving ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <Save className="w-3.5 h-3.5" />
-                    )}
-                    <span>Save Greeting Text</span>
+                    <Save className="w-3.5 h-3.5" />
+                    <span>Save Christmas Copy</span>
                   </button>
                 </div>
               </form>
             </section>
 
-            {/* Future Seasonal Modes (Extensible Architecture) */}
-            <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="rounded-2xl border border-[#262638]/70 bg-[#14141e]/60 p-5 flex items-center justify-between opacity-70">
-                <div className="flex items-center gap-3.5">
-                  <div className="w-11 h-11 rounded-xl bg-amber-400/10 border border-amber-400/20 flex items-center justify-center text-amber-300">
-                    <Moon className="w-5 h-5" />
+            {/* ==============================================================
+                2. RAMADAN MODE CARD (FULLY LIVE!)
+               ============================================================== */}
+            <section
+              className={`rounded-2xl border transition-all overflow-hidden ${
+                isRamadanActive
+                  ? "border-amber-400/50 bg-gradient-to-br from-[#1b1710] via-[#14141e] to-[#17141f]"
+                  : "border-[#262638] bg-[#14141e]"
+              }`}
+            >
+              <div className="p-6 border-b border-[#262638] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-start gap-4">
+                  <div className="w-12 h-12 rounded-2xl bg-amber-400/15 border border-amber-400/35 flex items-center justify-center text-amber-300 shrink-0">
+                    <Moon className="w-6 h-6" />
                   </div>
                   <div>
-                    <div className="text-sm font-bold text-white">Ramadan Mode</div>
-                    <p className="text-xs text-zinc-400">
-                      Warm lantern glow, crescent accents &amp; Ramadan Kareem greeting.
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-lg font-bold text-white">Ramadan Mode</h3>
+                      <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-amber-400/15 text-amber-300 border border-amber-400/30">
+                        Ramadan Kareem
+                      </span>
+                    </div>
+                    <p className="text-xs text-zinc-400 mt-1 max-w-xl">
+                      Warm golden hanging lanterns (Fanous), ascending golden lantern sparks,
+                      crescent moon logo accent, and bilingual Ramadan Kareem greeting ribbon.
                     </p>
                   </div>
                 </div>
-                <span className="text-[10px] font-mono uppercase px-2.5 py-1 rounded-full bg-zinc-800 text-zinc-400 border border-zinc-700 shrink-0">
-                  Coming Soon
-                </span>
+
+                <div className="flex items-center gap-3 shrink-0">
+                  <span
+                    className={`text-xs font-mono font-bold uppercase ${
+                      isRamadanActive ? "text-emerald-400" : "text-zinc-500"
+                    }`}
+                  >
+                    {isRamadanActive ? "ON" : "OFF"}
+                  </span>
+                  <ToggleSwitch
+                    checked={isRamadanActive}
+                    disabled={isSaving}
+                    onChange={(v) => handleToggleMasterMode("ramadan", v)}
+                    label="Toggle Ramadan Mode"
+                    size="lg"
+                  />
+                </div>
               </div>
 
-              <div className="rounded-2xl border border-[#262638]/70 bg-[#14141e]/60 p-5 flex items-center justify-between opacity-70">
-                <div className="flex items-center gap-3.5">
-                  <div className="w-11 h-11 rounded-xl bg-indigo-400/10 border border-indigo-400/20 flex items-center justify-center text-indigo-300">
-                    <PartyPopper className="w-5 h-5" />
+              <div className="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="rounded-xl border border-[#262638] bg-[#101018] p-4 flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2.5">
+                    <Lightbulb className="w-4 h-4 text-amber-400 mt-0.5 shrink-0" />
+                    <div>
+                      <div className="text-sm font-semibold text-white">Hanging Lanterns</div>
+                      <p className="text-xs text-zinc-400 mt-0.5">Swaying glowing Fanous on header.</p>
+                    </div>
+                  </div>
+                  <ToggleSwitch
+                    checked={modes.ramadan.hangingLanterns}
+                    disabled={isSaving}
+                    onChange={(v) => handleToggleRamadanOption("hangingLanterns", v)}
+                    label="Toggle Ramadan Lanterns"
+                  />
+                </div>
+
+                <div className="rounded-xl border border-[#262638] bg-[#101018] p-4 flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2.5">
+                    <Flame className="w-4 h-4 text-amber-300 mt-0.5 shrink-0" />
+                    <div>
+                      <div className="text-sm font-semibold text-white">Golden Sparks &amp; Moon</div>
+                      <p className="text-xs text-zinc-400 mt-0.5">Warm floating light dust &amp; crescent.</p>
+                    </div>
+                  </div>
+                  <ToggleSwitch
+                    checked={modes.ramadan.goldenSparks}
+                    disabled={isSaving}
+                    onChange={(v) => handleToggleRamadanOption("goldenSparks", v)}
+                    label="Toggle Golden Sparks"
+                  />
+                </div>
+
+                <div className="rounded-xl border border-[#262638] bg-[#101018] p-4 flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2.5">
+                    <Moon className="w-4 h-4 text-yellow-400 mt-0.5 shrink-0" />
+                    <div>
+                      <div className="text-sm font-semibold text-white">Logo Crescent</div>
+                      <p className="text-xs text-zinc-400 mt-0.5">Golden crescent on Art Work logo.</p>
+                    </div>
+                  </div>
+                  <ToggleSwitch
+                    checked={modes.ramadan.logoCrescent}
+                    disabled={isSaving}
+                    onChange={(v) => handleToggleRamadanOption("logoCrescent", v)}
+                    label="Toggle Logo Crescent"
+                  />
+                </div>
+
+                <div className="rounded-xl border border-[#262638] bg-[#101018] p-4 flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2.5">
+                    <Sparkles className="w-4 h-4 text-amber-400 mt-0.5 shrink-0" />
+                    <div>
+                      <div className="text-sm font-semibold text-white">Ramadan Greeting</div>
+                      <p className="text-xs text-zinc-400 mt-0.5">Bilingual Ramadan Kareem pill.</p>
+                    </div>
+                  </div>
+                  <ToggleSwitch
+                    checked={modes.ramadan.greetingBanner}
+                    disabled={isSaving}
+                    onChange={(v) => handleToggleRamadanOption("greetingBanner", v)}
+                    label="Toggle Ramadan Greeting"
+                  />
+                </div>
+              </div>
+
+              <form
+                onSubmit={(e) => handleSaveText(e, "Ramadan greeting")}
+                className="px-6 pb-6 pt-2 border-t border-[#262638]/70 space-y-4"
+              >
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4">
+                  <div>
+                    <label className="block text-xs font-mono uppercase text-zinc-400 mb-1.5">
+                      Ramadan Greeting (EN)
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={200}
+                      value={modes.ramadan.greetingEn}
+                      onChange={(e) =>
+                        setModes((prev) => ({
+                          ...prev,
+                          ramadan: { ...prev.ramadan, greetingEn: e.target.value },
+                        }))
+                      }
+                      className="w-full px-3.5 py-2.5 rounded-lg bg-[#0d0d14] border border-[#2a2a3e] focus:border-amber-400 focus:outline-none text-sm text-white"
+                    />
+                  </div>
+                  <div dir="rtl">
+                    <label className="block text-xs font-mono text-zinc-400 mb-1.5">
+                      رسالة تهنئة رمضان (بالعربية)
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={200}
+                      value={modes.ramadan.greetingAr}
+                      onChange={(e) =>
+                        setModes((prev) => ({
+                          ...prev,
+                          ramadan: { ...prev.ramadan, greetingAr: e.target.value },
+                        }))
+                      }
+                      className="w-full px-3.5 py-2.5 rounded-lg bg-[#0d0d14] border border-[#2a2a3e] focus:border-amber-400 focus:outline-none text-sm text-white"
+                    />
+                  </div>
+                </div>
+                <div className="flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={isSaving}
+                    className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    <span>Save Ramadan Copy</span>
+                  </button>
+                </div>
+              </form>
+            </section>
+
+            {/* ==============================================================
+                3. NEW YEAR MODE CARD (FULLY LIVE!)
+               ============================================================== */}
+            <section
+              className={`rounded-2xl border transition-all overflow-hidden ${
+                isNewYearActive
+                  ? "border-yellow-400/50 bg-gradient-to-br from-[#191826] via-[#14141e] to-[#1e1a12]"
+                  : "border-[#262638] bg-[#14141e]"
+              }`}
+            >
+              <div className="p-6 border-b border-[#262638] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-start gap-4">
+                  <div className="w-12 h-12 rounded-2xl bg-indigo-500/15 border border-yellow-400/30 flex items-center justify-center text-yellow-300 shrink-0">
+                    <PartyPopper className="w-6 h-6" />
                   </div>
                   <div>
-                    <div className="text-sm font-bold text-white">New Year Mode</div>
-                    <p className="text-xs text-zinc-400">
-                      Gold confetti bursts &amp; celebratory New Year ribbon.
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-lg font-bold text-white">New Year Mode</h3>
+                      <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-yellow-400/15 text-yellow-300 border border-yellow-400/30">
+                        Celebration {modes.newYear.yearLabel}
+                      </span>
+                    </div>
+                    <p className="text-xs text-zinc-400 mt-1 max-w-xl">
+                      Metallic gold &amp; champagne confetti rain, twinkling star garland on the header,
+                      year badge on the Art Work logo, and bilingual New Year celebration ribbon.
                     </p>
                   </div>
                 </div>
-                <span className="text-[10px] font-mono uppercase px-2.5 py-1 rounded-full bg-zinc-800 text-zinc-400 border border-zinc-700 shrink-0">
-                  Coming Soon
-                </span>
+
+                <div className="flex items-center gap-3 shrink-0">
+                  <span
+                    className={`text-xs font-mono font-bold uppercase ${
+                      isNewYearActive ? "text-emerald-400" : "text-zinc-500"
+                    }`}
+                  >
+                    {isNewYearActive ? "ON" : "OFF"}
+                  </span>
+                  <ToggleSwitch
+                    checked={isNewYearActive}
+                    disabled={isSaving}
+                    onChange={(v) => handleToggleMasterMode("new_year", v)}
+                    label="Toggle New Year Mode"
+                    size="lg"
+                  />
+                </div>
               </div>
+
+              <div className="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="rounded-xl border border-[#262638] bg-[#101018] p-4 flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2.5">
+                    <PartyPopper className="w-4 h-4 text-yellow-400 mt-0.5 shrink-0" />
+                    <div>
+                      <div className="text-sm font-semibold text-white">Gold Confetti</div>
+                      <p className="text-xs text-zinc-400 mt-0.5">60fps metallic celebration rain.</p>
+                    </div>
+                  </div>
+                  <ToggleSwitch
+                    checked={modes.newYear.goldConfetti}
+                    disabled={isSaving}
+                    onChange={(v) => handleToggleNewYearOption("goldConfetti", v)}
+                    label="Toggle Gold Confetti"
+                  />
+                </div>
+
+                <div className="rounded-xl border border-[#262638] bg-[#101018] p-4 flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2.5">
+                    <Star className="w-4 h-4 text-amber-300 mt-0.5 shrink-0" />
+                    <div>
+                      <div className="text-sm font-semibold text-white">Header Star Garland</div>
+                      <p className="text-xs text-zinc-400 mt-0.5">Golden twinkling stars along header.</p>
+                    </div>
+                  </div>
+                  <ToggleSwitch
+                    checked={modes.newYear.headerSparkle}
+                    disabled={isSaving}
+                    onChange={(v) => handleToggleNewYearOption("headerSparkle", v)}
+                    label="Toggle Header Star Garland"
+                  />
+                </div>
+
+                <div className="rounded-xl border border-[#262638] bg-[#101018] p-4 flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2.5">
+                    <Sparkles className="w-4 h-4 text-yellow-300 mt-0.5 shrink-0" />
+                    <div>
+                      <div className="text-sm font-semibold text-white">Logo Year Badge</div>
+                      <p className="text-xs text-zinc-400 mt-0.5">Golden ✨ {modes.newYear.yearLabel} pill on logo.</p>
+                    </div>
+                  </div>
+                  <ToggleSwitch
+                    checked={modes.newYear.logoStarBadge}
+                    disabled={isSaving}
+                    onChange={(v) => handleToggleNewYearOption("logoStarBadge", v)}
+                    label="Toggle Logo Year Badge"
+                  />
+                </div>
+
+                <div className="rounded-xl border border-[#262638] bg-[#101018] p-4 flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2.5">
+                    <Gift className="w-4 h-4 text-indigo-300 mt-0.5 shrink-0" />
+                    <div>
+                      <div className="text-sm font-semibold text-white">New Year Ribbon</div>
+                      <p className="text-xs text-zinc-400 mt-0.5">Bilingual Happy New Year pill.</p>
+                    </div>
+                  </div>
+                  <ToggleSwitch
+                    checked={modes.newYear.greetingBanner}
+                    disabled={isSaving}
+                    onChange={(v) => handleToggleNewYearOption("greetingBanner", v)}
+                    label="Toggle New Year Greeting"
+                  />
+                </div>
+              </div>
+
+              <form
+                onSubmit={(e) => handleSaveText(e, "New Year copy")}
+                className="px-6 pb-6 pt-2 border-t border-[#262638]/70 space-y-4"
+              >
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-4 pt-4">
+                  <div className="md:col-span-2">
+                    <label className="block text-xs font-mono uppercase text-zinc-400 mb-1.5">
+                      Year Badge
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={12}
+                      value={modes.newYear.yearLabel}
+                      onChange={(e) =>
+                        setModes((prev) => ({
+                          ...prev,
+                          newYear: { ...prev.newYear, yearLabel: e.target.value },
+                        }))
+                      }
+                      className="w-full px-3 py-2.5 rounded-lg bg-[#0d0d14] border border-[#2a2a3e] focus:border-yellow-400 focus:outline-none text-sm font-mono text-white text-center"
+                    />
+                  </div>
+                  <div className="md:col-span-5">
+                    <label className="block text-xs font-mono uppercase text-zinc-400 mb-1.5">
+                      New Year Greeting (EN)
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={200}
+                      value={modes.newYear.greetingEn}
+                      onChange={(e) =>
+                        setModes((prev) => ({
+                          ...prev,
+                          newYear: { ...prev.newYear, greetingEn: e.target.value },
+                        }))
+                      }
+                      className="w-full px-3.5 py-2.5 rounded-lg bg-[#0d0d14] border border-[#2a2a3e] focus:border-yellow-400 focus:outline-none text-sm text-white"
+                    />
+                  </div>
+                  <div className="md:col-span-5" dir="rtl">
+                    <label className="block text-xs font-mono text-zinc-400 mb-1.5">
+                      رسالة تهنئة العام الجديد (بالعربية)
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={200}
+                      value={modes.newYear.greetingAr}
+                      onChange={(e) =>
+                        setModes((prev) => ({
+                          ...prev,
+                          newYear: { ...prev.newYear, greetingAr: e.target.value },
+                        }))
+                      }
+                      className="w-full px-3.5 py-2.5 rounded-lg bg-[#0d0d14] border border-[#2a2a3e] focus:border-yellow-400 focus:outline-none text-sm text-white"
+                    />
+                  </div>
+                </div>
+                <div className="flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={isSaving}
+                    className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-yellow-400 hover:bg-yellow-300 text-black font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    <span>Save New Year Copy</span>
+                  </button>
+                </div>
+              </form>
             </section>
-          </>
+          </div>
         )}
       </main>
     </div>
