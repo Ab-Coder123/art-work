@@ -26,6 +26,7 @@ describe("Seasonal Site Modes (Christmas, Ramadan & New Year) Contract", () => {
     assert.equal(res.data?.christmas.enabled, false);
     assert.equal(res.data?.christmas.snowfall, DEFAULT_CHRISTMAS_MODE_CONFIG.snowfall);
     assert.equal(res.data?.christmas.headerLights, true);
+    assert.equal(res.data?.christmas.lightsSize, "md");
     assert.equal(res.data?.christmas.headerSnowCap, true);
     assert.equal(res.data?.christmas.santaBackdrop, true);
     assert.equal(res.data?.christmas.logoSantaHat, true);
@@ -49,11 +50,13 @@ describe("Seasonal Site Modes (Christmas, Ramadan & New Year) Contract", () => {
       christmas: {
         enabled: true,
         snowIntensity: "medium",
+        lightsSize: "sm",
         greetingEn: "Happy Holidays from Art Work!",
       },
     });
     assert.equal(christmasResult.activeMode, "christmas");
     assert.equal(christmasResult.christmas.enabled, true);
+    assert.equal(christmasResult.christmas.lightsSize, "sm");
     assert.equal(christmasResult.ramadan.enabled, false);
     assert.equal(christmasResult.newYear.enabled, false);
     assert.equal(christmasResult.christmas.snowIntensity, "medium");

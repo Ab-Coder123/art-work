@@ -18,6 +18,7 @@ export const ChristmasModeConfigSchema = z.object({
   enabled: z.boolean().default(false),
   snowfall: z.boolean().default(true),
   headerLights: z.boolean().default(true),
+  lightsSize: z.enum(["sm", "md", "lg"]).default("md"),
   headerSnowCap: z.boolean().default(true),
   santaBackdrop: z.boolean().default(true),
   logoSantaHat: z.boolean().default(true),
@@ -126,6 +127,12 @@ export function normalizeSiteModes(raw: unknown): SiteModesContent {
     enabled: activeMode === "christmas",
     snowfall: readBool(rawChristmas, "snowfall", DEFAULT_CHRISTMAS_MODE_CONFIG.snowfall),
     headerLights: readBool(rawChristmas, "headerLights", DEFAULT_CHRISTMAS_MODE_CONFIG.headerLights),
+    lightsSize:
+      rawChristmas.lightsSize === "sm" ||
+      rawChristmas.lightsSize === "md" ||
+      rawChristmas.lightsSize === "lg"
+        ? rawChristmas.lightsSize
+        : DEFAULT_CHRISTMAS_MODE_CONFIG.lightsSize,
     headerSnowCap: readBool(rawChristmas, "headerSnowCap", DEFAULT_CHRISTMAS_MODE_CONFIG.headerSnowCap),
     santaBackdrop: readBool(rawChristmas, "santaBackdrop", DEFAULT_CHRISTMAS_MODE_CONFIG.santaBackdrop),
     logoSantaHat: readBool(rawChristmas, "logoSantaHat", DEFAULT_CHRISTMAS_MODE_CONFIG.logoSantaHat),

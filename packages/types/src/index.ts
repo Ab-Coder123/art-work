@@ -662,11 +662,13 @@ export interface BilingualSiteContent {
 export type SeasonalModeKey = "none" | "christmas" | "ramadan" | "new_year";
 
 export type ChristmasSnowIntensity = "light" | "medium";
+export type ChristmasLightsSize = "sm" | "md" | "lg";
 
 export interface ChristmasModeConfig {
   enabled: boolean;
   snowfall: boolean;
   headerLights: boolean;
+  lightsSize: ChristmasLightsSize;
   headerSnowCap: boolean;
   santaBackdrop: boolean;
   logoSantaHat: boolean;
@@ -709,6 +711,7 @@ export const DEFAULT_CHRISTMAS_MODE_CONFIG: ChristmasModeConfig = {
   enabled: false,
   snowfall: true,
   headerLights: true,
+  lightsSize: "md",
   headerSnowCap: true,
   santaBackdrop: true,
   logoSantaHat: true,

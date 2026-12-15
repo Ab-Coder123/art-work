@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import {
   DEFAULT_SITE_MODES,
+  type ChristmasLightsSize,
   type ChristmasSnowIntensity,
   type SeasonalModeKey,
   type SiteModesContent,
@@ -214,6 +215,16 @@ export default function AdminModesPage() {
     };
     setModes(next);
     await persistModes(next, `Snowfall intensity set to ${intensity}.`);
+  };
+
+  const handleLightsSize = async (lightsSize: ChristmasLightsSize) => {
+    const next: SiteModesContent = {
+      ...modes,
+      christmas: { ...modes.christmas, lightsSize },
+    };
+    setModes(next);
+    const label = lightsSize === "sm" ? "Small" : lightsSize === "lg" ? "Large" : "Medium";
+    await persistModes(next, `Header lights size set to ${label}.`);
   };
 
   const handleToggleRamadanOption = async (
@@ -420,12 +431,26 @@ export default function AdminModesPage() {
                     <div className="h-1.5 bg-gradient-to-r from-sky-100 via-white to-sky-100 opacity-90" />
                   )}
                   {modes.christmas.headerLights && (
-                    <div className="px-4 py-1.5 flex items-center justify-between bg-[#0e0e16]">
+                    <div className="px-4 py-2 flex items-center justify-between bg-[#0e0e16]">
                       {PREVIEW_BULB_COLORS.map((color, idx) => (
                         <span
                           key={idx}
-                          className="w-2 h-2 rounded-full"
-                          style={{ backgroundColor: color, boxShadow: `0 0 8px ${color}` }}
+                          className={`rounded-full transition-all ${
+                            modes.christmas.lightsSize === "sm"
+                              ? "w-1.5 h-2"
+                              : modes.christmas.lightsSize === "lg"
+                                ? "w-3 h-3.5"
+                                : "w-2 h-2.5"
+                          }`}
+                          style={{
+                            backgroundColor: color,
+                            boxShadow:
+                              modes.christmas.lightsSize === "sm"
+                                ? `0 0 6px ${color}`
+                                : modes.christmas.lightsSize === "lg"
+                                  ? `0 0 12px ${color}`
+                                  : `0 0 9px ${color}`,
+                          }}
                         />
                       ))}
                     </div>
@@ -508,20 +533,46 @@ export default function AdminModesPage() {
                   />
                 </div>
 
-                <div className="rounded-xl border border-[#262638] bg-[#101018] p-4 flex items-start justify-between gap-2">
-                  <div className="flex items-start gap-2.5">
-                    <Lightbulb className="w-4 h-4 text-amber-400 mt-0.5 shrink-0" />
-                    <div>
-                      <div className="text-sm font-semibold text-white">Header Fairy Lights</div>
-                      <p className="text-xs text-zinc-400 mt-0.5">Gold, crimson &amp; pine twinkling bulbs.</p>
+                <div className="rounded-xl border border-[#262638] bg-[#101018] p-4 flex flex-col justify-between gap-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-start gap-2.5">
+                      <Lightbulb className="w-4 h-4 text-amber-400 mt-0.5 shrink-0" />
+                      <div>
+                        <div className="text-sm font-semibold text-white">Header Fairy Lights</div>
+                        <p className="text-xs text-zinc-400 mt-0.5">Gold, crimson &amp; pine twinkling bulbs.</p>
+                      </div>
                     </div>
+                    <ToggleSwitch
+                      checked={modes.christmas.headerLights}
+                      disabled={isSaving}
+                      onChange={(v) => handleToggleChristmasOption("headerLights", v)}
+                      label="Toggle Header Lights"
+                    />
                   </div>
-                  <ToggleSwitch
-                    checked={modes.christmas.headerLights}
-                    disabled={isSaving}
-                    onChange={(v) => handleToggleChristmasOption("headerLights", v)}
-                    label="Toggle Header Lights"
-                  />
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-mono text-zinc-400">Size:</span>
+                    {(
+                      [
+                        { value: "sm", label: "Small" },
+                        { value: "md", label: "Medium" },
+                        { value: "lg", label: "Large" },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        disabled={isSaving || !modes.christmas.headerLights}
+                        onClick={() => handleLightsSize(opt.value)}
+                        className={`px-2 py-0.5 rounded text-[11px] font-mono uppercase border cursor-pointer disabled:opacity-40 transition-colors ${
+                          modes.christmas.lightsSize === opt.value
+                            ? "bg-yellow-400 text-black border-yellow-400 font-bold"
+                            : "bg-[#181824] text-zinc-300 border-[#2d2d42] hover:border-zinc-500"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 <div className="rounded-xl border border-[#262638] bg-[#101018] p-4 flex items-start justify-between gap-2">

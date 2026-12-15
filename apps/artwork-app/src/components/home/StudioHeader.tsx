@@ -377,7 +377,9 @@ export const StudioHeader = React.memo(function StudioHeader({
         )}
       </div>
       {showChristmasSnowCap && <ChristmasSnowCap />}
-      {showChristmasLights && <ChristmasHeaderLights />}
+      {showChristmasLights && (
+        <ChristmasHeaderLights size={siteModes.christmas.lightsSize} />
+      )}
       {showRamadanLanterns && <RamadanHeaderLanterns />}
       {showNewYearSparkle && <NewYearHeaderSparkle />}
     </header>
