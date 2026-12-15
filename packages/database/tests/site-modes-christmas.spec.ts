@@ -231,6 +231,17 @@ describe("Seasonal Site Modes (Christmas, Ramadan & New Year) Contract", () => {
     assert.ok(headerSrc.includes("NewYearHeaderSparkle"));
     assert.ok(headerSrc.includes("NewYearLogoBadge"));
 
+    const marqueeSrc = fs.readFileSync(
+      path.join(rootDir, "apps/artwork-app/src/components/home/PartnersMarquee.tsx"),
+      "utf8"
+    );
+    assert.ok(marqueeSrc.includes("SeasonalCountdownCard"));
+    assert.ok(
+      fs.existsSync(
+        path.join(rootDir, "apps/artwork-app/src/components/modes/SeasonalCountdownCard.tsx")
+      )
+    );
+
     const heroSrc = fs.readFileSync(
       path.join(rootDir, "apps/artwork-app/src/components/home/ManifestoHero.tsx"),
       "utf8"

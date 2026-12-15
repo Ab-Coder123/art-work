@@ -9,6 +9,8 @@ import {
   resolveLocalizedCompany,
 } from "@art-work/types";
 import { useShowcaseStore } from "@/store/useShowcaseStore";
+import { useModesStore } from "@/store/useModesStore";
+import { SeasonalCountdownCard } from "@/components/modes/SeasonalCountdownCard";
 import type { PartnerLogoCardProps, PartnersMarqueeProps } from "./types";
 
 export const PartnerLogoCard = React.memo(function PartnerLogoCard({
@@ -90,6 +92,17 @@ export const PartnersMarquee = React.memo(function PartnersMarquee({
   starburstText = { top: "TOP TIER", middle: "TRUSTED", bottom: "PARTNERS" },
 }: PartnersMarqueeProps) {
   const [activeCompanyId, setActiveCompanyId] = useState<string | null>(null);
+  const locale = useShowcaseStore((s) => s.locale);
+  const siteModes = useModesStore((s) => s.modes);
+
+  const activeSeasonalMode =
+    siteModes.activeMode === "christmas" && siteModes.christmas.enabled
+      ? ("christmas" as const)
+      : siteModes.activeMode === "ramadan" && siteModes.ramadan?.enabled
+        ? ("ramadan" as const)
+        : siteModes.activeMode === "new_year" && siteModes.newYear?.enabled
+          ? ("new_year" as const)
+          : null;
 
   const { marqueeRow1, marqueeRow2 } = useMemo(() => {
     const active = companies.filter((c) => c.isActive !== false);
@@ -132,25 +145,33 @@ export const PartnersMarquee = React.memo(function PartnersMarquee({
           </h2>
         </div>
 
-        {/* Comic Starburst with Scaling Pulse Animation */}
+        {/* Comic Starburst (Normal Mode) OR Glowing Seasonal Countdown Timer (Active Mode) */}
         <div className="flex items-center shrink-0">
-          <div className="animate-star-pulse hidden sm:block">
-            <div className="relative w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center">
-              <svg
-                className="w-full h-full fill-yellow-400 stroke-black stroke-2 drop-shadow-md"
-                viewBox="0 0 100 100"
-              >
-                <polygon points="50,0 63,28 95,20 78,48 100,70 69,76 65,100 45,82 18,95 24,68 0,55 25,36 15,10 44,22"></polygon>
-              </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-1 text-black font-headline font-black text-[8px] sm:text-[9px] uppercase leading-tight -rotate-6">
-                <span>{starburstText.top}</span>
-                <span className="bg-black text-white px-1 py-0.2 rounded-sm text-[7px]">
-                  {starburstText.middle}
-                </span>
-                <span>{starburstText.bottom}</span>
+          {activeSeasonalMode ? (
+            <SeasonalCountdownCard
+              mode={activeSeasonalMode}
+              locale={locale}
+              yearLabel={siteModes.newYear?.yearLabel || "2027"}
+            />
+          ) : (
+            <div className="animate-star-pulse hidden sm:block">
+              <div className="relative w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center">
+                <svg
+                  className="w-full h-full fill-yellow-400 stroke-black stroke-2 drop-shadow-md"
+                  viewBox="0 0 100 100"
+                >
+                  <polygon points="50,0 63,28 95,20 78,48 100,70 69,76 65,100 45,82 18,95 24,68 0,55 25,36 15,10 44,22"></polygon>
+                </svg>
+                <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-1 text-black font-headline font-black text-[8px] sm:text-[9px] uppercase leading-tight -rotate-6">
+                  <span>{starburstText.top}</span>
+                  <span className="bg-black text-white px-1 py-0.2 rounded-sm text-[7px]">
+                    {starburstText.middle}
+                  </span>
+                  <span>{starburstText.bottom}</span>
+                </div>
               </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
 
