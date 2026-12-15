@@ -63,11 +63,13 @@ describe("CMS Phase 3: Full Home Page Component CMS Bindings & Multi-Video Stage
     const marqueeSrc = fs.readFileSync(path.join(homeDir, "PartnersMarquee.tsx"), "utf-8");
     const teaserSrc = fs.readFileSync(path.join(homeDir, "WhyUsTeaser.tsx"), "utf-8");
 
-    assert.ok(heroSrc.includes("content.primaryCtaText"));
-    assert.ok(heroSrc.includes("content.secondaryCtaText"));
-    assert.ok(heroSrc.includes("content.proofTagline"));
-    assert.ok(heroSrc.includes("content.performanceBadge"));
+    assert.ok(heroSrc.includes("content.headlinePart1"));
+    assert.ok(heroSrc.includes("content.introParagraph"));
     assert.ok(heroSrc.includes("content.heroImage"));
+    assert.ok(heroSrc.includes("/gallery?category=conferences"));
+    assert.ok(heroSrc.includes("/gallery?category=booths"));
+    assert.ok(heroSrc.includes("/gallery?category=branding"));
+    assert.ok(heroSrc.includes("galleryPage.filterConferencesLabel"));
     assert.ok(marqueeSrc.includes("partnersBadge"));
     assert.ok(marqueeSrc.includes("partnersHeadlineHighlight"));
     assert.ok(marqueeSrc.includes("starburstText.top"));

@@ -1,34 +1,91 @@
 "use client";
 
-import React from "react";
+import React, { useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { ArrowRight, ArrowDown, TrendingUp } from "lucide-react";
-import { DEFAULT_COMPANIES } from "@art-work/types";
-import { MagneticButton } from "@/components/cinematic/MagneticButton";
+import {
+  ArrowUpRight,
+  LayoutGrid,
+  Presentation,
+  Store,
+  Palette,
+} from "lucide-react";
+import { DEFAULT_COMPANIES, type ProjectCategory } from "@art-work/types";
 import { KineticBrushWord, KineticBrushStroke } from "@/components/cinematic/KineticBrushStroke";
+import { useShowcaseStore } from "@/store/useShowcaseStore";
+import { soundFX } from "@/utils/soundFX";
 import { PartnersMarquee } from "./PartnersMarquee";
 import { DEFAULT_HERO_CONTENT, type ManifestoHeroProps } from "./types";
 
 export const ManifestoHero = React.memo(function ManifestoHero({
-  onViewCapabilities,
   content = DEFAULT_HERO_CONTENT,
   companies = DEFAULT_COMPANIES,
 }: ManifestoHeroProps) {
   const heroImg = content.heroImage || "/assets/images/creative_chief_intake.webp";
   const heroAlt = content.heroImageAlt || "Art Work Event Producer On-Call Intake";
-  const primaryCta = content.primaryCtaText || "VIEW OUR PROJECTS";
-  const secondaryCta = content.secondaryCtaText || "EXPLORE OUR SERVICES";
-  const proofTagline =
-    content.proofTagline || "CREATIVE | PLANNING | PRODUCTION | ON-SITE DELIVERY";
-  const performanceBadge = content.performanceBadge || "PERFORMANCE MARKETING";
+
+  const locale = useShowcaseStore((s) => s.locale);
+  const galleryPage = useShowcaseStore((s) => s.siteContent.galleryPage);
+  const projects = useShowcaseStore((s) => s.projects);
+  const setActiveCategoryFilter = useShowcaseStore((s) => s.setActiveCategoryFilter);
+
+  const categoryLinks = useMemo(() => {
+    const conferencesCount = projects.filter(
+      (p) => p.category === "conferences" || p.category === "stage" || p.category === "led"
+    ).length;
+    const boothsCount = projects.filter((p) => p.category === "booths").length;
+    const brandingCount = projects.filter(
+      (p) => p.category === "branding" || p.category === "tech"
+    ).length;
+
+    return [
+      {
+        key: "all" as ProjectCategory,
+        href: "/gallery",
+        label: galleryPage.filterAllLabel || (locale === "ar" ? "كل الأعمال" : "All Projects"),
+        count: projects.length,
+        icon: LayoutGrid,
+        primary: true,
+      },
+      {
+        key: "conferences" as ProjectCategory,
+        href: "/gallery?category=conferences",
+        label:
+          galleryPage.filterConferencesLabel ||
+          (locale === "ar" ? "المؤتمرات والفعاليات" : "Conferences & Events"),
+        count: conferencesCount,
+        icon: Presentation,
+        primary: false,
+      },
+      {
+        key: "booths" as ProjectCategory,
+        href: "/gallery?category=booths",
+        label:
+          galleryPage.filterBoothsLabel ||
+          (locale === "ar" ? "بوثات المعارض" : "Exhibition Booths"),
+        count: boothsCount,
+        icon: Store,
+        primary: false,
+      },
+      {
+        key: "branding" as ProjectCategory,
+        href: "/gallery?category=branding",
+        label:
+          galleryPage.filterBrandingLabel ||
+          (locale === "ar" ? "البراندنج والهوية" : "Branding & Print"),
+        count: brandingCount,
+        icon: Palette,
+        primary: false,
+      },
+    ];
+  }, [galleryPage, projects, locale]);
 
   return (
     <div className="w-full max-w-[1216px] mx-auto pt-2 sm:pt-5 pb-6 flex flex-col justify-start">
       {/* 2-Column Responsive Hero Grid (Level & Aligned with Studio Canvas) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-7 items-start">
-        {/* Left Column: Headline, Paragraph, Actions, Metrics & Badges */}
+        {/* Left Column: Headline, Paragraph, Gallery Category Buttons & Metrics */}
         <div className="lg:col-span-6 flex flex-col justify-start">
           {/* Hero Typography Section */}
           <div className="relative mb-2 sm:mb-2.5 max-w-xl">
@@ -60,35 +117,57 @@ export const ManifestoHero = React.memo(function ManifestoHero({
           </div>
 
           {/* Action Cluster & Info */}
-          <div className="space-y-2 sm:space-y-2.5 max-w-lg">
-            <p className="font-body text-sm sm:text-base text-black/85 dark:text-zinc-200 leading-relaxed">
+          <div className="space-y-3 sm:space-y-3.5 max-w-xl">
+            <p className="font-body text-sm sm:text-base text-black/85 dark:text-zinc-200 leading-relaxed max-w-lg">
               {content.introParagraph}
             </p>
 
-            {/* Primary Action Buttons: View Projects + Explore Services */}
-            <div className="flex flex-wrap items-center gap-2.5 pt-1">
-              <Link
-                href="/gallery"
-                className="relative group inline-flex items-center gap-2 bg-yellow-400 hover:bg-yellow-300 text-black font-headline font-black text-xs sm:text-sm px-4 sm:px-5 py-2.5 sm:py-3 rounded-xl border-2 border-black comic-shadow transition-all duration-200 hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none active:scale-95 cursor-pointer"
-              >
-                <span>{primaryCta}</span>
-                <ArrowRight className="w-4 h-4 stroke-[2.5] rtl:rotate-180" />
-              </Link>
-
-              <MagneticButton soundType="click">
-                <button
-                  onClick={onViewCapabilities}
-                  className="inline-flex items-center gap-1.5 bg-white dark:bg-[#161622] text-black dark:text-white hover:bg-black dark:hover:bg-yellow-400 hover:text-white dark:hover:text-black font-headline font-bold text-xs sm:text-sm px-4 sm:px-4.5 py-2.5 sm:py-3 rounded-xl border-2 border-black dark:border-zinc-600 comic-shadow-sm transition-all duration-150 cursor-pointer"
-                >
-                  <span>{secondaryCta}</span>
-                  <ArrowDown className="w-4 h-4 stroke-[2.5]" />
-                </button>
-              </MagneticButton>
-            </div>
-
-            {/* Safe Proof Tagline */}
-            <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-black/60 dark:text-zinc-400 pt-0.5">
-              {proofTagline}
+            {/* Direct Gallery Section Buttons */}
+            <div className="pt-1">
+              <div className="text-[10px] font-mono font-bold uppercase tracking-widest text-black/55 dark:text-zinc-400 mb-2">
+                {locale === "ar" ? "تصفح أقسام المعرض مباشرة" : "EXPLORE GALLERY SECTIONS"}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {categoryLinks.map((cat) => {
+                  const Icon = cat.icon;
+                  return (
+                    <Link
+                      key={cat.key}
+                      href={cat.href}
+                      onClick={() => {
+                        soundFX.playClick();
+                        setActiveCategoryFilter(cat.key);
+                      }}
+                      className={`group flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border-2 transition-all duration-150 cursor-pointer active:scale-[0.98] ${
+                        cat.primary
+                          ? "bg-yellow-400 hover:bg-yellow-300 text-black border-black comic-shadow hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
+                          : "bg-white dark:bg-[#161622] hover:bg-yellow-400 dark:hover:bg-yellow-400 text-black dark:text-white hover:text-black dark:hover:text-black border-black dark:border-zinc-700 hover:border-black dark:hover:border-black comic-shadow-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
+                      }`}
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <Icon className="w-4 h-4 shrink-0 stroke-[2.2]" />
+                        <span className="font-headline font-black text-xs sm:text-[13px] truncate">
+                          {cat.label}
+                        </span>
+                      </span>
+                      <span className="flex items-center gap-1.5 shrink-0">
+                        {cat.count > 0 && (
+                          <span
+                            className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-md ${
+                              cat.primary
+                                ? "bg-black/15 text-black"
+                                : "bg-black/8 dark:bg-white/10 group-hover:bg-black/15 text-black/80 dark:text-zinc-300 group-hover:text-black"
+                            }`}
+                          >
+                            {cat.count}
+                          </span>
+                        )}
+                        <ArrowUpRight className="w-3.5 h-3.5 stroke-[2.5] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:-scale-x-100" />
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
             </div>
 
             {/* Milestone Badges */}
@@ -110,23 +189,6 @@ export const ManifestoHero = React.memo(function ManifestoHero({
                   </div>
                 </motion.div>
               ))}
-            </div>
-
-            {/* Bottom Floating Badges (Positioned cleanly at bottom of Hero) */}
-            <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 pt-2">
-              <motion.div
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.35, delay: 0.15 }}
-                className="relative bg-white dark:bg-[#151520] border border-black/15 dark:border-zinc-700 px-3 py-1 rounded-lg shadow-sm flex items-center gap-1.5 text-[11px] sm:text-xs font-bold tracking-tight text-black dark:text-zinc-200"
-              >
-                <TrendingUp className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 stroke-[2.5]" />
-                <span>{performanceBadge}</span>
-              </motion.div>
-
-              <div className="inline-flex items-center gap-1.5 border border-black/20 bg-yellow-400 text-black px-3.5 py-1 rounded-lg shadow-sm font-headline text-[10px] sm:text-xs font-black uppercase tracking-wider">
-                <span>{content.announcementBadge}</span>
-              </div>
             </div>
           </div>
         </div>
