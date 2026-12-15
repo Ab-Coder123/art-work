@@ -6,10 +6,9 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   ArrowUpRight,
-  LayoutGrid,
   Presentation,
   Store,
-  Palette,
+  Gift,
 } from "lucide-react";
 import { DEFAULT_COMPANIES, type ProjectCategory } from "@art-work/types";
 import { KineticBrushWord, KineticBrushStroke } from "@/components/cinematic/KineticBrushStroke";
@@ -26,60 +25,31 @@ export const ManifestoHero = React.memo(function ManifestoHero({
   const heroAlt = content.heroImageAlt || "Art Work Event Producer On-Call Intake";
 
   const locale = useShowcaseStore((s) => s.locale);
-  const galleryPage = useShowcaseStore((s) => s.siteContent.galleryPage);
-  const projects = useShowcaseStore((s) => s.projects);
   const setActiveCategoryFilter = useShowcaseStore((s) => s.setActiveCategoryFilter);
 
-  const categoryLinks = useMemo(() => {
-    const conferencesCount = projects.filter(
-      (p) => p.category === "conferences" || p.category === "stage" || p.category === "led"
-    ).length;
-    const boothsCount = projects.filter((p) => p.category === "booths").length;
-    const brandingCount = projects.filter(
-      (p) => p.category === "branding" || p.category === "tech"
-    ).length;
-
-    return [
+  const categoryLinks = useMemo(
+    () => [
       {
-        key: "all" as ProjectCategory,
-        href: "/gallery",
-        label: galleryPage.filterAllLabel || (locale === "ar" ? "كل الأعمال" : "All Projects"),
-        count: projects.length,
-        icon: LayoutGrid,
-        primary: true,
+        key: "booths" as ProjectCategory,
+        href: "/gallery?category=booths",
+        label: locale === "ar" ? "البوثات" : "Booths",
+        icon: Store,
       },
       {
         key: "conferences" as ProjectCategory,
         href: "/gallery?category=conferences",
-        label:
-          galleryPage.filterConferencesLabel ||
-          (locale === "ar" ? "المؤتمرات والفعاليات" : "Conferences & Events"),
-        count: conferencesCount,
+        label: locale === "ar" ? "الفعاليات" : "Events",
         icon: Presentation,
-        primary: false,
-      },
-      {
-        key: "booths" as ProjectCategory,
-        href: "/gallery?category=booths",
-        label:
-          galleryPage.filterBoothsLabel ||
-          (locale === "ar" ? "بوثات المعارض" : "Exhibition Booths"),
-        count: boothsCount,
-        icon: Store,
-        primary: false,
       },
       {
         key: "branding" as ProjectCategory,
         href: "/gallery?category=branding",
-        label:
-          galleryPage.filterBrandingLabel ||
-          (locale === "ar" ? "البراندنج والهوية" : "Branding & Print"),
-        count: brandingCount,
-        icon: Palette,
-        primary: false,
+        label: locale === "ar" ? "الهدايا" : "Giveaways",
+        icon: Gift,
       },
-    ];
-  }, [galleryPage, projects, locale]);
+    ],
+    [locale]
+  );
 
   return (
     <div className="w-full max-w-[1216px] mx-auto pt-2 sm:pt-5 pb-6 flex flex-col justify-start">
@@ -117,17 +87,17 @@ export const ManifestoHero = React.memo(function ManifestoHero({
           </div>
 
           {/* Action Cluster & Info */}
-          <div className="space-y-3 sm:space-y-3.5 max-w-xl">
-            <p className="font-body text-sm sm:text-base text-black/85 dark:text-zinc-200 leading-relaxed max-w-lg">
+          <div className="space-y-3 sm:space-y-3.5 max-w-lg">
+            <p className="font-body text-sm sm:text-base text-black/85 dark:text-zinc-200 leading-relaxed">
               {content.introParagraph}
             </p>
 
-            {/* Direct Gallery Section Buttons */}
+            {/* Direct Gallery Section Buttons (Side-by-Side Row) */}
             <div className="pt-1">
               <div className="text-[10px] font-mono font-bold uppercase tracking-widest text-black/55 dark:text-zinc-400 mb-2">
-                {locale === "ar" ? "تصفح أقسام المعرض مباشرة" : "EXPLORE GALLERY SECTIONS"}
+                {locale === "ar" ? "تصفح أقسام المعرض" : "EXPLORE GALLERY"}
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
                 {categoryLinks.map((cat) => {
                   const Icon = cat.icon;
                   return (
@@ -138,32 +108,15 @@ export const ManifestoHero = React.memo(function ManifestoHero({
                         soundFX.playClick();
                         setActiveCategoryFilter(cat.key);
                       }}
-                      className={`group flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border-2 transition-all duration-150 cursor-pointer active:scale-[0.98] ${
-                        cat.primary
-                          ? "bg-yellow-400 hover:bg-yellow-300 text-black border-black comic-shadow hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
-                          : "bg-white dark:bg-[#161622] hover:bg-yellow-400 dark:hover:bg-yellow-400 text-black dark:text-white hover:text-black dark:hover:text-black border-black dark:border-zinc-700 hover:border-black dark:hover:border-black comic-shadow-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
-                      }`}
+                      className="group flex items-center justify-between gap-1.5 px-2.5 sm:px-3.5 py-2.5 sm:py-3 rounded-xl border-2 bg-white dark:bg-[#161622] hover:bg-yellow-400 dark:hover:bg-yellow-400 text-black dark:text-white hover:text-black dark:hover:text-black border-black dark:border-zinc-700 hover:border-black dark:hover:border-black comic-shadow-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all duration-150 cursor-pointer active:scale-[0.98]"
                     >
-                      <span className="flex items-center gap-2 min-w-0">
-                        <Icon className="w-4 h-4 shrink-0 stroke-[2.2]" />
-                        <span className="font-headline font-black text-xs sm:text-[13px] truncate">
+                      <span className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                        <Icon className="w-4 h-4 shrink-0 stroke-[2.3] text-yellow-500 dark:text-yellow-400 group-hover:text-black transition-colors duration-150" />
+                        <span className="font-headline font-black text-[11px] sm:text-xs md:text-[13px] truncate">
                           {cat.label}
                         </span>
                       </span>
-                      <span className="flex items-center gap-1.5 shrink-0">
-                        {cat.count > 0 && (
-                          <span
-                            className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-md ${
-                              cat.primary
-                                ? "bg-black/15 text-black"
-                                : "bg-black/8 dark:bg-white/10 group-hover:bg-black/15 text-black/80 dark:text-zinc-300 group-hover:text-black"
-                            }`}
-                          >
-                            {cat.count}
-                          </span>
-                        )}
-                        <ArrowUpRight className="w-3.5 h-3.5 stroke-[2.5] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:-scale-x-100" />
-                      </span>
+                      <ArrowUpRight className="w-3.5 h-3.5 shrink-0 stroke-[2.5] text-yellow-500 dark:text-yellow-400 group-hover:text-black transition-all duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:-scale-x-100" />
                     </Link>
                   );
                 })}
@@ -171,7 +124,7 @@ export const ManifestoHero = React.memo(function ManifestoHero({
             </div>
 
             {/* Milestone Badges */}
-            <div className="grid grid-cols-3 gap-2 pt-1 max-w-md">
+            <div className="grid grid-cols-3 gap-2 sm:gap-2.5 pt-1">
               {(content.metrics || DEFAULT_HERO_CONTENT.metrics).map((badge, idx) => (
                 <motion.div
                   key={`${badge.label}-${idx}`}

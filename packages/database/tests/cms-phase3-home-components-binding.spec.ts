@@ -66,10 +66,9 @@ describe("CMS Phase 3: Full Home Page Component CMS Bindings & Multi-Video Stage
     assert.ok(heroSrc.includes("content.headlinePart1"));
     assert.ok(heroSrc.includes("content.introParagraph"));
     assert.ok(heroSrc.includes("content.heroImage"));
-    assert.ok(heroSrc.includes("/gallery?category=conferences"));
     assert.ok(heroSrc.includes("/gallery?category=booths"));
+    assert.ok(heroSrc.includes("/gallery?category=conferences"));
     assert.ok(heroSrc.includes("/gallery?category=branding"));
-    assert.ok(heroSrc.includes("galleryPage.filterConferencesLabel"));
     assert.ok(marqueeSrc.includes("partnersBadge"));
     assert.ok(marqueeSrc.includes("partnersHeadlineHighlight"));
     assert.ok(marqueeSrc.includes("starburstText.top"));
