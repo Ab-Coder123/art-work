@@ -28,17 +28,17 @@ import {
 import { apiFetchWithCsrf } from "@/lib/csrf";
 
 const PREVIEW_BULB_COLORS = [
-  "#dcb858",
-  "#E11D48",
+  "#FBBF24",
+  "#F43F5E",
+  "#3B82F6",
   "#10B981",
-  "#dcb858",
-  "#E11D48",
+  "#FBBF24",
+  "#F43F5E",
+  "#3B82F6",
   "#10B981",
-  "#dcb858",
-  "#E11D48",
-  "#10B981",
-  "#dcb858",
-  "#E11D48",
+  "#FBBF24",
+  "#F43F5E",
+  "#3B82F6",
   "#10B981",
 ];
 
@@ -431,7 +431,7 @@ export default function AdminModesPage() {
                     <div className="h-1.5 bg-gradient-to-r from-sky-100 via-white to-sky-100 opacity-90" />
                   )}
                   {modes.christmas.headerLights && (
-                    <div className="px-4 py-2 flex items-center justify-between bg-[#0e0e16]">
+                    <div className="px-4 py-2 flex items-center justify-between bg-gradient-to-r from-[#0a2f1a] via-[#134b28] to-[#0a2f1a] border-y border-emerald-900/70">
                       {PREVIEW_BULB_COLORS.map((color, idx) => (
                         <span
                           key={idx}
@@ -536,10 +536,10 @@ export default function AdminModesPage() {
                 <div className="rounded-xl border border-[#262638] bg-[#101018] p-4 flex flex-col justify-between gap-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-start gap-2.5">
-                      <Lightbulb className="w-4 h-4 text-amber-400 mt-0.5 shrink-0" />
+                      <Lightbulb className="w-4 h-4 text-emerald-400 mt-0.5 shrink-0" />
                       <div>
-                        <div className="text-sm font-semibold text-white">Header Fairy Lights</div>
-                        <p className="text-xs text-zinc-400 mt-0.5">Gold, crimson &amp; pine twinkling bulbs.</p>
+                        <div className="text-sm font-semibold text-white">Header Pine Garland &amp; Lights</div>
+                        <p className="text-xs text-zinc-400 mt-0.5">Pine branches, pinecones, holly berries &amp; glowing C9 bulbs.</p>
                       </div>
                     </div>
                     <ToggleSwitch
