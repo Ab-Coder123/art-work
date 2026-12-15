@@ -231,6 +231,27 @@ describe("Seasonal Site Modes (Christmas, Ramadan & New Year) Contract", () => {
     assert.ok(headerSrc.includes("NewYearHeaderSparkle"));
     assert.ok(headerSrc.includes("NewYearLogoBadge"));
 
+    const heroSrc = fs.readFileSync(
+      path.join(rootDir, "apps/artwork-app/src/components/home/ManifestoHero.tsx"),
+      "utf8"
+    );
+    assert.ok(heroSrc.includes("/assets/images/hero_mode_christmas.webp"));
+    assert.ok(heroSrc.includes("/assets/images/hero_mode_ramadan.webp"));
+    assert.ok(heroSrc.includes("/assets/images/hero_mode_new_year.webp"));
+    for (const imgFile of [
+      "creative_chief_intake.webp",
+      "hero_mode_christmas.webp",
+      "hero_mode_ramadan.webp",
+      "hero_mode_new_year.webp",
+    ]) {
+      assert.ok(
+        fs.existsSync(
+          path.join(rootDir, "apps/artwork-app/public/assets/images", imgFile)
+        ),
+        `Missing Hero asset: ${imgFile}`
+      );
+    }
+
     for (const [label, src] of [
       ["ChristmasSnowCanvas", snowSrc],
       ["RamadanSparksCanvas", ramadanSparksSrc],

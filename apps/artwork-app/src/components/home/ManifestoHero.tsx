@@ -13,19 +13,36 @@ import {
 import { DEFAULT_COMPANIES, type ProjectCategory } from "@art-work/types";
 import { KineticBrushWord, KineticBrushStroke } from "@/components/cinematic/KineticBrushStroke";
 import { useShowcaseStore } from "@/store/useShowcaseStore";
+import { useModesStore } from "@/store/useModesStore";
 import { soundFX } from "@/utils/soundFX";
 import { PartnersMarquee } from "./PartnersMarquee";
 import { DEFAULT_HERO_CONTENT, type ManifestoHeroProps } from "./types";
+
+const SEASONAL_HERO_IMAGES: Record<string, string> = {
+  christmas: "/assets/images/hero_mode_christmas.webp",
+  ramadan: "/assets/images/hero_mode_ramadan.webp",
+  new_year: "/assets/images/hero_mode_new_year.webp",
+};
 
 export const ManifestoHero = React.memo(function ManifestoHero({
   content = DEFAULT_HERO_CONTENT,
   companies = DEFAULT_COMPANIES,
 }: ManifestoHeroProps) {
-  const heroImg = content.heroImage || "/assets/images/creative_chief_intake.webp";
+  const defaultHeroImg = content.heroImage || "/assets/images/creative_chief_intake.webp";
   const heroAlt = content.heroImageAlt || "Art Work Event Producer On-Call Intake";
 
   const locale = useShowcaseStore((s) => s.locale);
+  const siteModes = useModesStore((s) => s.modes);
   const setActiveCategoryFilter = useShowcaseStore((s) => s.setActiveCategoryFilter);
+
+  const heroImg =
+    siteModes.activeMode === "christmas" && siteModes.christmas.enabled
+      ? SEASONAL_HERO_IMAGES.christmas
+      : siteModes.activeMode === "ramadan" && siteModes.ramadan?.enabled
+        ? SEASONAL_HERO_IMAGES.ramadan
+        : siteModes.activeMode === "new_year" && siteModes.newYear?.enabled
+          ? SEASONAL_HERO_IMAGES.new_year
+          : defaultHeroImg;
 
   const categoryLinks = useMemo(
     () => [

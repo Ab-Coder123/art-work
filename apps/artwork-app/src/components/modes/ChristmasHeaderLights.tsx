@@ -44,12 +44,12 @@ const HOLLY_CLUSTERS = [
 ];
 
 const BULB_SPECS: BulbSpec[] = [
-  { t: 0.08, dy: 3, angle: -24, color: "#FBBF24", core: "#FEF9C3", glow: "rgba(251,191,36,0.92)", delaySec: 0 },
-  { t: 0.22, dy: 7, angle: 18, color: "#F43F5E", core: "#FFE4E6", glow: "rgba(244,63,94,0.92)", delaySec: 0.55 },
-  { t: 0.38, dy: 6, angle: -20, color: "#3B82F6", core: "#DBEAFE", glow: "rgba(59,130,246,0.95)", delaySec: 1.1 },
-  { t: 0.55, dy: 8, angle: 16, color: "#10B981", core: "#D1FAE5", glow: "rgba(16,185,129,0.92)", delaySec: 1.65 },
-  { t: 0.71, dy: 6, angle: -18, color: "#FBBF24", core: "#FEF9C3", glow: "rgba(251,191,36,0.92)", delaySec: 0.35 },
-  { t: 0.86, dy: 5, angle: 22, color: "#F43F5E", core: "#FFE4E6", glow: "rgba(244,63,94,0.92)", delaySec: 0.95 },
+  { t: 0.08, dy: 3, angle: -24, color: "#FDE047", core: "#FFFFFF", glow: "rgba(253,224,71,1)", delaySec: 0 },
+  { t: 0.22, dy: 7, angle: 18, color: "#FF3B5C", core: "#FFFFFF", glow: "rgba(255,59,92,1)", delaySec: 0.55 },
+  { t: 0.38, dy: 6, angle: -20, color: "#38BDF8", core: "#FFFFFF", glow: "rgba(56,189,248,1)", delaySec: 1.1 },
+  { t: 0.55, dy: 8, angle: 16, color: "#34D399", core: "#FFFFFF", glow: "rgba(52,211,153,1)", delaySec: 1.65 },
+  { t: 0.71, dy: 6, angle: -18, color: "#FDE047", core: "#FFFFFF", glow: "rgba(253,224,71,1)", delaySec: 0.35 },
+  { t: 0.86, dy: 5, angle: 22, color: "#FF3B5C", core: "#FFFFFF", glow: "rgba(255,59,92,1)", delaySec: 0.95 },
 ];
 
 const SIZE_PRESETS: Record<
@@ -224,17 +224,17 @@ function PineGarlandSwag({
               className="christmas-bulb-twinkle"
               style={{
                 animationDelay: `${delay}s`,
-                filter: `drop-shadow(0 0 5px ${bulb.color}) drop-shadow(0 0 10px ${bulb.glow})`,
+                filter: `drop-shadow(0 0 3px #ffffff) drop-shadow(0 0 8px ${bulb.color}) drop-shadow(0 0 16px ${bulb.glow})`,
               }}
             />
             {/* Bright hot filament core */}
             <ellipse
-              cx="-0.3"
+              cx="-0.2"
               cy="6.3"
-              rx="1.35"
-              ry="2.6"
+              rx="1.65"
+              ry="3.1"
               fill={bulb.core}
-              opacity="0.92"
+              opacity="0.98"
               className="christmas-bulb-twinkle"
               style={{ animationDelay: `${delay}s` }}
             />
