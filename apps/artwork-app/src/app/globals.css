@@ -454,10 +454,12 @@ iframe {
 /* Seasonal Site Modes Animations */
 @keyframes christmasBulbTwinkle {
   0%, 100% {
-    opacity: 0.95;
+    opacity: 1;
+    filter: brightness(1.18);
   }
   50% {
-    opacity: 0.42;
+    opacity: 0.72;
+    filter: brightness(0.96);
   }
 }
 
