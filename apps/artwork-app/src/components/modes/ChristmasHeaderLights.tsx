@@ -215,19 +215,6 @@ function PineGarlandSwag({
             key={idx}
             transform={`translate(${cx.toFixed(1)}, ${cy.toFixed(1)}) rotate(${bulb.angle})`}
           >
-            {/* Radiant ambient light halo */}
-            <circle
-              cx="0"
-              cy="6"
-              r="11.5"
-              fill={bulb.glow}
-              opacity="0.32"
-              className="christmas-bulb-twinkle"
-              style={{
-                animationDelay: `${delay}s`,
-                filter: "blur(4px)",
-              }}
-            />
             {/* Dark green bulb socket */}
             <rect x="-2.1" y="-1" width="4.2" height="3.2" rx="0.8" fill="#18221d" />
             {/* C9 glowing teardrop glass */}
@@ -237,7 +224,7 @@ function PineGarlandSwag({
               className="christmas-bulb-twinkle"
               style={{
                 animationDelay: `${delay}s`,
-                filter: `drop-shadow(0 0 4px ${bulb.color}) drop-shadow(0 0 9px ${bulb.glow})`,
+                filter: `drop-shadow(0 0 5px ${bulb.color}) drop-shadow(0 0 10px ${bulb.glow})`,
               }}
             />
             {/* Bright hot filament core */}
