@@ -311,10 +311,10 @@ export function SeasonalCountdownCard({
           <span
             key={idx}
             aria-hidden="true"
-            className={`pointer-events-none absolute ${bulb.pos} w-2.5 h-2.5 rounded-full z-20`}
+            className={`pointer-events-none absolute ${bulb.pos} w-3 h-3 rounded-full z-20`}
             style={{
-              backgroundColor: bulb.color,
-              boxShadow: `0 0 4px 1px #ffffff, 0 0 10px 3px ${bulb.color}, 0 0 18px 5px ${bulb.color}`,
+              background: `radial-gradient(circle, #ffffff 0%, ${bulb.color} 52%, ${bulb.color} 100%)`,
+              boxShadow: `0 0 5px 1.5px #ffffff, 0 0 12px 4px ${bulb.color}, 0 0 22px 6px ${bulb.color}`,
             }}
           />
         ))}

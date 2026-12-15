@@ -63,14 +63,24 @@ export function RamadanSparksCanvas() {
       }
     };
 
+    let isDark = document.documentElement.classList.contains("dark");
+    const themeObserver = new MutationObserver(() => {
+      isDark = document.documentElement.classList.contains("dark");
+    });
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+
     const tick = () => {
       if (paused) {
         rafId = 0;
         return;
       }
 
-      const isDark = document.documentElement.classList.contains("dark");
       ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = isDark ? "#f5c860" : "#c49120";
+      const themeAlpha = isDark ? 0.9 : 0.65;
 
       for (let i = 0; i < sparks.length; i++) {
         const s = sparks[i];
@@ -84,15 +94,13 @@ export function RamadanSparksCanvas() {
         }
 
         const twinkle = 0.55 + 0.45 * Math.sin(s.phase * 1.7);
-        const a = s.alpha * twinkle * (isDark ? 0.9 : 0.65);
+        ctx.globalAlpha = s.alpha * twinkle * themeAlpha;
 
         ctx.beginPath();
         ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-        ctx.fillStyle = isDark
-          ? `rgba(245, 200, 96, ${a})`
-          : `rgba(196, 145, 32, ${a})`;
         ctx.fill();
       }
+      ctx.globalAlpha = 1;
 
       rafId = window.requestAnimationFrame(tick);
     };
@@ -103,6 +111,7 @@ export function RamadanSparksCanvas() {
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
+      themeObserver.disconnect();
       window.removeEventListener("resize", resize);
       document.removeEventListener("visibilitychange", onVisibility);
     };

@@ -455,11 +455,9 @@ iframe {
 @keyframes christmasBulbTwinkle {
   0%, 100% {
     opacity: 1;
-    filter: brightness(1.38) saturate(1.25);
   }
   50% {
-    opacity: 0.86;
-    filter: brightness(1.08) saturate(1.1);
+    opacity: 0.45;
   }
 }
 

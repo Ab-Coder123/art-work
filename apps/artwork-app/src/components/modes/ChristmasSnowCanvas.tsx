@@ -72,6 +72,37 @@ export function ChristmasSnowCanvas({ intensity }: ChristmasSnowCanvasProps) {
 
     let rafId = 0;
     let paused = document.hidden;
+    let isDark = document.documentElement.classList.contains("dark");
+
+    // Precompute fillStyle strings per theme so the 60fps loop does ZERO DOM reads & ZERO string allocations
+    const flakeColors: string[] = new Array(flakes.length);
+    const rebuildColors = () => {
+      for (let i = 0; i < flakes.length; i++) {
+        const f = flakes[i];
+        if (f.isGold) {
+          flakeColors[i] = isDark
+            ? `rgba(220, 184, 88, ${(f.alpha * 0.85).toFixed(3)})`
+            : `rgba(196, 154, 48, ${(f.alpha * 0.65).toFixed(3)})`;
+        } else {
+          flakeColors[i] = isDark
+            ? `rgba(248, 250, 252, ${(f.alpha * 0.85).toFixed(3)})`
+            : `rgba(125, 165, 205, ${(f.alpha * 0.55).toFixed(3)})`;
+        }
+      }
+    };
+    rebuildColors();
+
+    const themeObserver = new MutationObserver(() => {
+      const nextDark = document.documentElement.classList.contains("dark");
+      if (nextDark !== isDark) {
+        isDark = nextDark;
+        rebuildColors();
+      }
+    });
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
 
     const onVisibilityChange = () => {
       paused = document.hidden;
@@ -86,7 +117,6 @@ export function ChristmasSnowCanvas({ intensity }: ChristmasSnowCanvasProps) {
         return;
       }
 
-      const isDark = document.documentElement.classList.contains("dark");
       ctx.clearRect(0, 0, width, height);
 
       for (let i = 0; i < flakes.length; i++) {
@@ -104,16 +134,7 @@ export function ChristmasSnowCanvas({ intensity }: ChristmasSnowCanvasProps) {
 
         ctx.beginPath();
         ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-
-        if (f.isGold) {
-          ctx.fillStyle = isDark
-            ? `rgba(220, 184, 88, ${f.alpha * 0.85})`
-            : `rgba(196, 154, 48, ${f.alpha * 0.65})`;
-        } else {
-          ctx.fillStyle = isDark
-            ? `rgba(248, 250, 252, ${f.alpha * 0.85})`
-            : `rgba(125, 165, 205, ${f.alpha * 0.55})`;
-        }
+        ctx.fillStyle = flakeColors[i];
         ctx.fill();
       }
 
@@ -126,6 +147,7 @@ export function ChristmasSnowCanvas({ intensity }: ChristmasSnowCanvasProps) {
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
+      themeObserver.disconnect();
       window.removeEventListener("resize", resize);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
