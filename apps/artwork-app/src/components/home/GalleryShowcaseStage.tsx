@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Play, Star, FileText } from "lucide-react";
@@ -30,7 +30,6 @@ export const GalleryShowcaseStage = React.memo(function GalleryShowcaseStage({
   const ensureFreshData = useShowcaseStore((s) => s.ensureFreshData);
   const selectedVideoId = useShowcaseStore((s) => s.selectedShowcaseVideoId);
   const setSelectedVideoId = useShowcaseStore((s) => s.setSelectedShowcaseVideoId);
-  const [stageFbOrientationOverride, setStageFbOrientationOverride] = useState<boolean | null>(null);
 
   const projectsList = useMemo(() => {
     const rawList =
@@ -41,10 +40,6 @@ export const GalleryShowcaseStage = React.memo(function GalleryShowcaseStage({
         : (rawProjects as ProjectRecord[]);
     return rawList.map((p) => resolveLocalizedProject(p, locale));
   }, [hasSyncedLive, storeProjects, initialProjects, locale]);
-
-  useEffect(() => {
-    setStageFbOrientationOverride(null);
-  }, [selectedVideoId]);
 
   useEffect(() => {
     void ensureFreshData();
@@ -163,62 +158,27 @@ export const GalleryShowcaseStage = React.memo(function GalleryShowcaseStage({
                 />
               ) : activeFb ? (() => {
                 const isFbVertical =
-                  stageFbOrientationOverride !== null
-                    ? stageFbOrientationOverride
-                    : activeShowcase.isShort !== undefined && activeShowcase.isShort !== null
+                  activeShowcase.isShort !== undefined && activeShowcase.isShort !== null
                     ? Boolean(activeShowcase.isShort)
                     : Boolean(activeFb.isReel);
 
                 return (
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between px-1">
-                      <span className="text-[10px] font-mono text-zinc-500 font-bold">
-                        {isFbVertical ? "FACEBOOK REEL (9:16)" : "FACEBOOK VIDEO (16:9)"}
-                      </span>
-                      <div className="inline-flex items-center rounded-md border border-black/10 dark:border-zinc-700 bg-neutral-100 dark:bg-zinc-800 p-0.5">
-                        <button
-                          type="button"
-                          onClick={() => setStageFbOrientationOverride(false)}
-                          className={`px-2 py-0.5 rounded text-[10px] font-headline font-bold cursor-pointer transition-colors ${
-                            !isFbVertical
-                              ? "bg-[#1877F2] text-white shadow-sm"
-                              : "text-zinc-500 hover:text-black dark:hover:text-white"
-                          }`}
-                          title="عرض كفيديو أفقي كامل 16:9"
-                        >
-                          16:9 أفقي
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setStageFbOrientationOverride(true)}
-                          className={`px-2 py-0.5 rounded text-[10px] font-headline font-bold cursor-pointer transition-colors ${
-                            isFbVertical
-                              ? "bg-[#1877F2] text-white shadow-sm"
-                              : "text-zinc-500 hover:text-black dark:hover:text-white"
-                          }`}
-                          title="عرض كفيديو رأسي 9:16"
-                        >
-                          9:16 رأسي
-                        </button>
-                      </div>
-                    </div>
-                    <div
-                      className={`relative rounded-xl overflow-hidden border-2 border-black dark:border-zinc-700 bg-black transition-all duration-300 ${
-                        isFbVertical
-                          ? "aspect-[9/16] max-w-[300px] mx-auto"
-                          : "aspect-video w-full"
-                      }`}
-                    >
-                      <iframe
-                        src={activeFb.embedUrl}
-                        title={activeShowcase.title}
-                        allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
-                        referrerPolicy="strict-origin-when-cross-origin"
-                        allowFullScreen
-                        loading="lazy"
-                        className="w-full h-full border-0"
-                      />
-                    </div>
+                  <div
+                    className={`relative rounded-xl overflow-hidden border-2 border-black dark:border-zinc-700 bg-black transition-all duration-300 ${
+                      isFbVertical
+                        ? "aspect-[9/16] max-w-[300px] mx-auto"
+                        : "aspect-video w-full"
+                    }`}
+                  >
+                    <iframe
+                      src={activeFb.embedUrl}
+                      title={activeShowcase.title}
+                      allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
+                      referrerPolicy="strict-origin-when-cross-origin"
+                      allowFullScreen
+                      loading="lazy"
+                      className="w-full h-full border-0"
+                    />
                   </div>
                 );
               })() : null}
@@ -270,16 +230,6 @@ export const GalleryShowcaseStage = React.memo(function GalleryShowcaseStage({
                       className="inline-flex items-center gap-1.5 bg-red-600 hover:bg-red-500 text-white text-xs font-headline font-black px-3.5 py-1.5 rounded border-2 border-black comic-shadow-sm transition-all"
                     >
                       <span>{content.youtubeButtonText}</span>
-                      <span className="text-[10px]">↗</span>
-                    </a>
-                  ) : activeFb ? (
-                    <a
-                      href={activeFb.canonicalUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 bg-[#1877F2] hover:bg-[#166fe5] text-white text-xs font-headline font-black px-3.5 py-1.5 rounded border-2 border-black comic-shadow-sm transition-all"
-                    >
-                      <span>FACEBOOK</span>
                       <span className="text-[10px]">↗</span>
                     </a>
                   ) : null}
@@ -498,8 +448,8 @@ export const GalleryShowcaseStage = React.memo(function GalleryShowcaseStage({
                         {(p.isShort !== undefined && p.isShort !== null
                           ? Boolean(p.isShort)
                           : Boolean(fbEmbed.isReel))
-                          ? "★ FB REEL 9:16"
-                          : "★ FB VIDEO 16:9"}
+                          ? "★ FB REEL"
+                          : "★ FB VIDEO"}
                       </span>
                     </div>
                     <h3 className="font-headline font-black text-sm sm:text-base text-black dark:text-white mb-1 line-clamp-1">
@@ -518,15 +468,6 @@ export const GalleryShowcaseStage = React.memo(function GalleryShowcaseStage({
                       <Play className="w-3 h-3 fill-current" />
                       <span>{locale === "ar" ? "عرض رئيسي" : "MAIN STAGE"}</span>
                     </button>
-                    <a
-                      href={fbEmbed.canonicalUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-[11px] text-[#1877F2] dark:text-blue-400 hover:underline flex items-center gap-0.5"
-                    >
-                      <span>Facebook</span>
-                      <span className="text-[9px]">↗</span>
-                    </a>
                   </div>
                 </div>
               );

@@ -523,12 +523,12 @@ export default function GalleryPage() {
                           {project.isShort ? (
                             <>
                               <Smartphone className="w-3 h-3" />
-                              <span>FB REEL 9:16</span>
+                              <span>FB REEL</span>
                             </>
                           ) : (
                             <>
                               <Play className="w-3 h-3 fill-current" />
-                              <span>FB VIDEO 16:9</span>
+                              <span>FB VIDEO</span>
                             </>
                           )}
                         </div>
