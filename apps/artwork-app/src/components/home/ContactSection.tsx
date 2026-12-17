@@ -5,6 +5,7 @@ import Image from "next/image";
 import { motion } from "framer-motion";
 import { CheckCircle2, AlertCircle, Loader2, Send } from "lucide-react";
 import { soundFX } from "@/utils/soundFX";
+import { trackAnalyticsEvent } from "@/components/analytics/AnalyticsTracker";
 import { MagneticButton } from "@/components/cinematic/MagneticButton";
 import { CANONICAL_SITE_CONTENT } from "@/lib/siteContent";
 import { getUiDictionary } from "@art-work/types";
@@ -99,6 +100,9 @@ export const ContactSection = React.memo(function ContactSection({
           message: data.error || dict.contact.errorFallback,
         });
       } else {
+        trackAnalyticsEvent("brief_submit", {
+          metadata: { serviceType: formData.serviceType },
+        });
         setSubmitStatus({
           type: "success",
           message: dict.contact.successMessage,

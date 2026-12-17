@@ -18,7 +18,21 @@ export function buildContentSecurityPolicy(options: SecurityHeaderOptions = {}):
 
   const defaultDirectives: Record<string, string[]> = {
     "default-src": ["'self'"],
-    "script-src": ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://va.vercel-scripts.com"],
+    "script-src": [
+      "'self'",
+      "'unsafe-inline'",
+      "'unsafe-eval'",
+      "https://va.vercel-scripts.com",
+      ...(!isAdmin
+        ? [
+            "https://connect.facebook.net",
+            "https://www.googletagmanager.com",
+            "https://www.google-analytics.com",
+            "https://analytics.tiktok.com",
+            "https://snap.licdn.com",
+          ]
+        : []),
+    ],
     "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
     "img-src": [
       "'self'",
@@ -34,6 +48,14 @@ export function buildContentSecurityPolicy(options: SecurityHeaderOptions = {}):
       "https://*.fbcdn.net",
       "https://*.facebook.com",
       "https://media.artwork-adv.com",
+      ...(!isAdmin
+        ? [
+            "https://www.google-analytics.com",
+            "https://www.googletagmanager.com",
+            "https://analytics.tiktok.com",
+            "https://px.ads.linkedin.com",
+          ]
+        : []),
     ],
     "font-src": ["'self'", "data:", "https://fonts.gstatic.com"],
     "frame-src": [
@@ -54,6 +76,18 @@ export function buildContentSecurityPolicy(options: SecurityHeaderOptions = {}):
       "https://*.vercel-insights.com",
       "https://vitals.vercel-insights.com",
       "https://va.vercel-scripts.com",
+      ...(!isAdmin
+        ? [
+            "https://www.google-analytics.com",
+            "https://region1.google-analytics.com",
+            "https://analytics.google.com",
+            "https://www.googletagmanager.com",
+            "https://connect.facebook.net",
+            "https://www.facebook.com",
+            "https://analytics.tiktok.com",
+            "https://px.ads.linkedin.com",
+          ]
+        : []),
     ],
     "media-src": ["'self'", "data:", "blob:", "https://*.supabase.co", "https://media.artwork-adv.com"],
     "object-src": ["'self'", "https://*.supabase.co", "https://media.artwork-adv.com", "data:", "blob:"],

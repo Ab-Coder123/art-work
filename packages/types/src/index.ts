@@ -1473,3 +1473,188 @@ export function spawnParticleInPool(
 
   return (safeIndex + 1) % pool.length;
 }
+
+// =============================================================================
+// ANALYTICS, IP VISITOR TRACKING, MEDIA BUYING & SERVER ERROR MONITORING
+// =============================================================================
+
+export type VisitorEventType =
+  | "page_view"
+  | "whatsapp_click"
+  | "phone_click"
+  | "email_click"
+  | "brief_submit"
+  | "project_inspect"
+  | "gallery_category_click"
+  | "cta_click";
+
+export type TrafficChannel =
+  | "meta_ads"
+  | "google_ads"
+  | "tiktok_ads"
+  | "linkedin_ads"
+  | "snapchat_ads"
+  | "social_organic"
+  | "organic_search"
+  | "referral"
+  | "direct";
+
+export type VisitorDeviceType = "desktop" | "mobile" | "tablet" | "bot";
+export type ClickIdType = "fbclid" | "gclid" | "ttclid" | "li_fat_id" | "sclid";
+export type MediaPlatform = "meta" | "google" | "tiktok" | "linkedin" | "snapchat" | "other";
+export type MediaCampaignStatus = "active" | "paused" | "completed";
+export type ServerErrorSource = "web" | "admin" | "api" | "client";
+export type ServerErrorSeverity = "warning" | "error" | "critical";
+export type AnalyticsRangeKey = "24h" | "7d" | "30d" | "90d";
+
+export interface TrackingPixelsConfig {
+  metaPixelId: string;
+  ga4MeasurementId: string;
+  gtmContainerId: string;
+  tiktokPixelId: string;
+  linkedinPartnerId: string;
+  enabled: boolean;
+  updatedAt?: string;
+}
+
+export const DEFAULT_TRACKING_PIXELS_CONFIG: TrackingPixelsConfig = {
+  metaPixelId: "",
+  ga4MeasurementId: "",
+  gtmContainerId: "",
+  tiktokPixelId: "",
+  linkedinPartnerId: "",
+  enabled: true,
+};
+
+export interface MediaCampaignRecord {
+  id: string;
+  name: string;
+  platform: MediaPlatform;
+  utmCampaign: string;
+  landingPath: string;
+  status: MediaCampaignStatus;
+  currency: string;
+  budget: number;
+  spent: number;
+  impressions: number;
+  clicks: number;
+  targetLeads: number;
+  notes: string;
+  startDate?: string | null;
+  endDate?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MediaCampaignWithAttribution extends MediaCampaignRecord {
+  landedVisits: number;
+  uniqueIps: number;
+  whatsappClicks: number;
+  briefSubmits: number;
+  totalConversions: number;
+  ctrPct: number;
+  lpvRatePct: number;
+  cvrPct: number;
+  cpc: number;
+  cpl: number;
+}
+
+export interface ServerErrorLogRecord {
+  id: number;
+  source: ServerErrorSource;
+  severity: ServerErrorSeverity;
+  route: string;
+  method: string;
+  statusCode: number;
+  errorMessage: string;
+  stackPreview?: string | null;
+  visitorIp?: string | null;
+  userAgent?: string | null;
+  resolved: boolean;
+  resolvedAt?: string | null;
+  resolvedBy?: string | null;
+  metadata?: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface IpVisitorSummary {
+  visitorIp: string;
+  ipHash: string;
+  country: string;
+  city: string;
+  deviceType: VisitorDeviceType;
+  browser: string;
+  channel: TrafficChannel;
+  utmCampaign: string | null;
+  pageViews: number;
+  conversions: number;
+  lastPath: string;
+  firstSeen: string;
+  lastSeen: string;
+  isReturning: boolean;
+  isSuspicious: boolean;
+}
+
+export interface ChannelBreakdownRow {
+  channel: TrafficChannel;
+  label: string;
+  visits: number;
+  uniqueIps: number;
+  conversions: number;
+  whatsappClicks: number;
+  briefSubmits: number;
+  cvrPct: number;
+  sharePct: number;
+}
+
+export interface DailyAnalyticsPoint {
+  date: string;
+  pageViews: number;
+  uniqueIps: number;
+  conversions: number;
+  errors: number;
+}
+
+export interface AnalyticsDashboardSummary {
+  range: AnalyticsRangeKey;
+  generatedAt: string;
+  kpis: {
+    totalPageViews: number;
+    uniqueVisitorsByIp: number;
+    returningVisitorsByIp: number;
+    botHits: number;
+    totalConversions: number;
+    whatsappClicks: number;
+    phoneEmailClicks: number;
+    briefSubmissions: number;
+    conversionRatePct: number;
+    paidVisits: number;
+    paidTrafficSharePct: number;
+    totalAdSpend: number;
+    totalAdBudget: number;
+    blendedCpl: number;
+    unresolvedErrors: number;
+    criticalErrors: number;
+    totalErrorsInRange: number;
+    errorRatePct: number;
+  };
+  dailyTrend: DailyAnalyticsPoint[];
+  channels: ChannelBreakdownRow[];
+  campaigns: MediaCampaignWithAttribution[];
+  untrackedUtmCampaigns: Array<{
+    utmCampaign: string;
+    channel: TrafficChannel;
+    visits: number;
+    uniqueIps: number;
+    conversions: number;
+    cvrPct: number;
+  }>;
+  topIps: IpVisitorSummary[];
+  topPages: Array<{ path: string; views: number; uniqueIps: number; conversions: number }>;
+  topCategories: Array<{ category: string; clicks: number; uniqueIps: number }>;
+  countries: Array<{ country: string; visits: number; uniqueIps: number }>;
+  devices: Array<{ device: VisitorDeviceType; count: number; sharePct: number }>;
+  recentErrors: ServerErrorLogRecord[];
+  pixels: TrackingPixelsConfig;
+}
+

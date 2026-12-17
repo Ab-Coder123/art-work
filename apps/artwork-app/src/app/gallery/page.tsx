@@ -61,6 +61,7 @@ import {
 } from "@art-work/types";
 import { CANONICAL_SITE_CONTENT } from "@/lib/siteContent";
 import { GalleryProjectModal } from "@/components/gallery/GalleryProjectModal";
+import { trackAnalyticsEvent } from "@/components/analytics/AnalyticsTracker";
 import { useShowcaseStore } from "@/store/useShowcaseStore";
 
 const KineticParticleCanvas = dynamic(
@@ -283,6 +284,12 @@ export default function GalleryPage() {
   const handleInspectClick = (project: ProjectRecord) => {
     soundFX.playPop();
     setSelectedProject(project);
+    trackAnalyticsEvent("project_inspect", {
+      path: "/gallery",
+      category: project.category,
+      projectSlug: project.slug || project.id,
+      metadata: { title: project.title },
+    });
   };
 
   const triggerInkBurst = (e: React.MouseEvent<HTMLButtonElement>) => {

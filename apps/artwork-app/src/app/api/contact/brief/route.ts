@@ -4,6 +4,8 @@ import {
   createSupabaseInquiryRepository,
   submitLeadBrief,
   EmailAndWebhookNotifier,
+  extractClientIpFromHeaders,
+  recordServerError,
 } from "@art-work/database";
 
 /**
@@ -62,6 +64,27 @@ export async function POST(request: NextRequest) {
   } catch (err: unknown) {
     const message =
       err instanceof Error ? err.message : "Unexpected server error while submitting brief";
+    try {
+      const supabase = createBrowserClient();
+      await recordServerError(
+        supabase,
+        {
+          source: "api",
+          severity: "critical",
+          route: "/api/contact/brief",
+          method: "POST",
+          statusCode: 500,
+          errorMessage: message,
+          stackPreview: err instanceof Error ? err.stack?.slice(0, 1500) : undefined,
+        },
+        {
+          ip: extractClientIpFromHeaders(request.headers),
+          userAgent: request.headers.get("user-agent"),
+        }
+      );
+    } catch {
+      // Never block error response
+    }
     return NextResponse.json({ ok: false, error: message }, { status: 500 });
   }
 }

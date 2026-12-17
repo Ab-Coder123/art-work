@@ -12,6 +12,7 @@ import {
   Mail,
   Building2,
   Sparkles,
+  BarChart3,
 } from "lucide-react";
 
 export function AdminSidebar() {
@@ -23,6 +24,13 @@ export function AdminSidebar() {
       href: "/",
       icon: LayoutDashboard,
       active: pathname === "/",
+    },
+    {
+      label: "Analytics & Ads",
+      href: "/analytics",
+      icon: BarChart3,
+      active: pathname.startsWith("/analytics"),
+      badge: "Live",
     },
     {
       label: "Client Leads",

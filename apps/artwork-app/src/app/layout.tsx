@@ -87,7 +87,10 @@ export const metadata: Metadata = {
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { FloatingContactWidget } from "@/components/home/FloatingContactWidget";
 import { SeasonalModeHost } from "@/components/modes/SeasonalModeHost";
+import { AnalyticsTracker } from "@/components/analytics/AnalyticsTracker";
+import { TrackingPixelsHost } from "@/components/analytics/TrackingPixelsHost";
 import { getInitialSiteModes } from "@/lib/siteModes";
+import { getInitialTrackingPixels } from "@/lib/trackingPixels";
 
 async function resolveRootLocale(): Promise<Locale> {
   try {
@@ -108,9 +111,10 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [initialLocale, initialModes] = await Promise.all([
+  const [initialLocale, initialModes, initialPixels] = await Promise.all([
     resolveRootLocale(),
     getInitialSiteModes(),
+    getInitialTrackingPixels(),
   ]);
   const initialDir = initialLocale === "ar" ? "rtl" : "ltr";
   const supabaseOrigin = (() => {
@@ -146,6 +150,8 @@ export default async function RootLayout({
       </head>
       <body className="bg-white dark:bg-[#0C0C10] text-black dark:text-[#F3F3F5] font-body selection:bg-yellow-400 selection:text-black antialiased overflow-x-hidden relative transition-colors duration-200">
         <ThemeProvider>
+          <TrackingPixelsHost config={initialPixels} />
+          <AnalyticsTracker />
           <SeasonalModeHost initialModes={initialModes} />
           {children}
           <FloatingContactWidget />
