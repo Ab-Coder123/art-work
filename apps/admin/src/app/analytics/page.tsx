@@ -36,8 +36,30 @@ import { UtmAndPixelsPanel } from "./components/UtmAndPixelsPanel";
 
 interface InfrastructureProbe {
   database: { ok: boolean; latencyMs: number };
-  publicSite: { url: string; ok: boolean; status: number; latencyMs: number };
-  mediaHost: { url: string; ok: boolean; status: number; latencyMs: number };
+  publicSite: {
+    url: string;
+    ok: boolean;
+    status: number;
+    latencyMs: number;
+    server?: string;
+    edgeRegion?: string;
+    cacheState?: string;
+  };
+  mediaHost: {
+    url: string;
+    ok: boolean;
+    status: number;
+    latencyMs: number;
+    server?: string;
+  };
+  runtime?: {
+    nodeVersion: string;
+    heapUsedMb: number;
+    rssMb: number;
+    uptimeSec: number;
+    region: string;
+    mediaProvider: string;
+  };
   checkedAt: string;
 }
 
@@ -77,7 +99,7 @@ function fmtMoney(n: number, currency = "EGP"): string {
 }
 
 export default function AnalyticsPage() {
-  const [range, setRange] = useState<AnalyticsRangeKey>("7d");
+  const [range, setRange] = useState<AnalyticsRangeKey>("all");
   const [activeTab, setActiveTab] = useState<ActiveTab>("media_buying");
   const [data, setData] = useState<AnalyticsApiResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -93,7 +115,9 @@ export default function AnalyticsPage() {
 
   // IP Visitors filter state
   const [ipSearch, setIpSearch] = useState("");
-  const [ipFilter, setIpFilter] = useState<"all" | "converted" | "returning" | "suspicious">("all");
+  const [ipFilter, setIpFilter] = useState<
+    "all" | "converted" | "returning" | "suspicious" | "bots"
+  >("all");
 
   // Error filter state
   const [errorFilter, setErrorFilter] = useState<"all" | "unresolved" | "critical">("unresolved");
@@ -310,18 +334,26 @@ export default function AnalyticsPage() {
         {/* Top Control Bar: Date Range, Refresh, Add Campaign, Export */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#14141e] border border-[#262638]">
-            {(["24h", "7d", "30d", "90d"] as AnalyticsRangeKey[]).map((r) => (
+            {(
+              [
+                { key: "24h", label: "24h" },
+                { key: "7d", label: "7d" },
+                { key: "30d", label: "30d" },
+                { key: "90d", label: "90d" },
+                { key: "all", label: "All Time" },
+              ] as const
+            ).map((r) => (
               <button
-                key={r}
+                key={r.key}
                 type="button"
-                onClick={() => setRange(r)}
+                onClick={() => setRange(r.key)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold uppercase transition-all cursor-pointer ${
-                  range === r
+                  range === r.key
                     ? "bg-yellow-400 text-black"
                     : "text-zinc-400 hover:text-white hover:bg-[#1d1d2b]"
                 }`}
               >
-                {r}
+                {r.label}
               </button>
             ))}
           </div>
@@ -887,6 +919,136 @@ export default function AnalyticsPage() {
                     </div>
                   )}
                 </section>
+
+                {/* Live Server & Historical Business Data (Inquiries + Portfolio + Media Storage) */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {/* Historical Leads from Supabase Inquiries */}
+                  <section className="rounded-2xl border border-[#262638] bg-[#14141e] p-5 space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h3 className="text-sm font-bold text-white">
+                          All-Time Client Leads (From Server DB)
+                        </h3>
+                        <p className="text-xs text-zinc-400">
+                          Real brief submissions stored in <code className="text-zinc-300">public.inquiries</code>
+                        </p>
+                      </div>
+                      <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                        {data.historicalLeads.totalAllTime} Total
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2 text-center font-mono">
+                      <div className="rounded-xl bg-[#101018] border border-[#242436] p-2.5">
+                        <div className="text-lg font-black text-amber-300">
+                          {data.historicalLeads.pending}
+                        </div>
+                        <div className="text-[10px] text-zinc-400 uppercase">Pending</div>
+                      </div>
+                      <div className="rounded-xl bg-[#101018] border border-[#242436] p-2.5">
+                        <div className="text-lg font-black text-sky-300">
+                          {data.historicalLeads.contacted}
+                        </div>
+                        <div className="text-[10px] text-zinc-400 uppercase">Contacted</div>
+                      </div>
+                      <div className="rounded-xl bg-[#101018] border border-[#242436] p-2.5">
+                        <div className="text-lg font-black text-emerald-300">
+                          {data.historicalLeads.resolved}
+                        </div>
+                        <div className="text-[10px] text-zinc-400 uppercase">Resolved</div>
+                      </div>
+                    </div>
+
+                    {data.historicalLeads.recent.length > 0 && (
+                      <div className="space-y-2 pt-1">
+                        <div className="text-[10px] font-mono uppercase text-zinc-500">
+                          Recent Leads by Service
+                        </div>
+                        {data.historicalLeads.recent.slice(0, 5).map((lead) => (
+                          <div
+                            key={lead.id}
+                            className="flex items-center justify-between text-xs px-3 py-2 rounded-lg bg-[#101018] border border-[#202030]"
+                          >
+                            <div className="min-w-0">
+                              <span className="font-bold text-white">{lead.fullName}</span>
+                              <span className="text-zinc-400"> • {lead.serviceType}</span>
+                            </div>
+                            <span className="text-[10px] font-mono text-zinc-400 shrink-0">
+                              {new Date(lead.createdAt).toLocaleDateString()}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+
+                  {/* Live Portfolio & Storage Distribution (Namecheap vs Supabase) */}
+                  <section className="rounded-2xl border border-[#262638] bg-[#14141e] p-5 space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h3 className="text-sm font-bold text-white">
+                          Live Portfolio &amp; Media Storage Telemetry
+                        </h3>
+                        <p className="text-xs text-zinc-400">
+                          Synced directly from Supabase projects &amp; partner companies
+                        </p>
+                      </div>
+                      <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-yellow-400/15 text-yellow-300 border border-yellow-400/30">
+                        {data.portfolioInventory.totalProjects} Projects • {data.portfolioInventory.totalCompanies} Partners
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 font-mono text-xs">
+                      {data.portfolioInventory.byCategory.map((cat) => (
+                        <div
+                          key={cat.category}
+                          className="rounded-xl bg-[#101018] border border-[#242436] p-2.5 flex items-center justify-between"
+                        >
+                          <span className="uppercase text-zinc-300 text-[11px]">{cat.category}</span>
+                          <span className="font-black text-yellow-400">{cat.count}</span>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="pt-1 space-y-2">
+                      <div className="text-[10px] font-mono uppercase text-zinc-500">
+                        Media Hosting Distribution
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center font-mono">
+                        <div className="rounded-lg bg-[#101018] border border-emerald-500/25 p-2">
+                          <div className="text-sm font-black text-emerald-400">
+                            {data.portfolioInventory.storageBreakdown.namecheapMediaUrls}
+                          </div>
+                          <div className="text-[9px] text-zinc-400">Namecheap</div>
+                        </div>
+                        <div className="rounded-lg bg-[#101018] border border-[#242436] p-2">
+                          <div className="text-sm font-black text-sky-300">
+                            {data.portfolioInventory.storageBreakdown.supabaseStorageUrls}
+                          </div>
+                          <div className="text-[9px] text-zinc-400">Supabase</div>
+                        </div>
+                        <div className="rounded-lg bg-[#101018] border border-[#242436] p-2">
+                          <div className="text-sm font-black text-rose-400">
+                            {data.portfolioInventory.storageBreakdown.youtubeUrls}
+                          </div>
+                          <div className="text-[9px] text-zinc-400">YouTube</div>
+                        </div>
+                        <div className="rounded-lg bg-[#101018] border border-[#242436] p-2">
+                          <div className="text-sm font-black text-blue-400">
+                            {data.portfolioInventory.storageBreakdown.facebookUrls}
+                          </div>
+                          <div className="text-[9px] text-zinc-400">Facebook</div>
+                        </div>
+                        <div className="rounded-lg bg-[#101018] border border-[#242436] p-2">
+                          <div className="text-sm font-black text-amber-300">
+                            {data.portfolioInventory.storageBreakdown.pdfCount}
+                          </div>
+                          <div className="text-[9px] text-zinc-400">PDFs</div>
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+                </div>
               </div>
             )}
 
@@ -996,7 +1158,7 @@ export default function AnalyticsPage() {
                           className="pl-8 pr-3 py-1.5 rounded-lg border border-[#2b2b3d] bg-[#0e0e14] text-xs text-white focus:border-yellow-400 focus:outline-none"
                         />
                       </div>
-                      {(["all", "converted", "returning", "suspicious"] as const).map((f) => (
+                      {(["all", "converted", "returning", "suspicious", "bots"] as const).map((f) => (
                         <button
                           key={f}
                           type="button"
@@ -1007,15 +1169,56 @@ export default function AnalyticsPage() {
                               : "bg-[#101018] text-zinc-400 border-[#262638] hover:text-white"
                           }`}
                         >
-                          {f}
+                          {f === "bots" ? `Bots (${data.kpis.botHits})` : f}
                         </button>
                       ))}
                     </div>
                   </div>
 
-                  {filteredIps.length === 0 ? (
+                  {ipFilter === "bots" ? (
+                    data.botIps.length === 0 ? (
+                      <div className="p-10 text-center text-xs font-mono text-zinc-500">
+                        No automated crawler/bot IPs detected in this range.
+                      </div>
+                    ) : (
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-xs">
+                          <thead className="text-[10px] font-mono uppercase text-zinc-400 bg-[#101018] border-b border-[#262638]">
+                            <tr>
+                              <th className="py-3 px-4">Bot / Crawler IP</th>
+                              <th className="py-3 px-3">Country</th>
+                              <th className="py-3 px-3 text-right">Hits</th>
+                              <th className="py-3 px-3">Last Path</th>
+                              <th className="py-3 px-3">User Agent</th>
+                              <th className="py-3 px-4 text-right">Last Seen</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[#202030]">
+                            {data.botIps.map((bot) => (
+                              <tr key={bot.visitorIp} className="hover:bg-[#191926]">
+                                <td className="py-2.5 px-4 font-mono font-bold text-rose-300">
+                                  {bot.visitorIp}
+                                </td>
+                                <td className="py-2.5 px-3 text-zinc-300">{bot.country}</td>
+                                <td className="py-2.5 px-3 text-right font-mono font-bold text-white">
+                                  {bot.hits}
+                                </td>
+                                <td className="py-2.5 px-3 font-mono text-zinc-400">{bot.lastPath}</td>
+                                <td className="py-2.5 px-3 font-mono text-[11px] text-zinc-400 max-w-[280px] truncate">
+                                  {bot.userAgent}
+                                </td>
+                                <td className="py-2.5 px-4 text-right font-mono text-[11px] text-zinc-400">
+                                  {new Date(bot.lastSeen).toLocaleString()}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )
+                  ) : filteredIps.length === 0 ? (
                     <div className="p-10 text-center text-xs font-mono text-zinc-500">
-                      No matching IP visitors in this filter/range.
+                      No human IP visitors recorded in this range yet (tracking started live today—visit artwork-adv.com to see your IP appear instantly, or click &ldquo;Bots ({data.kpis.botHits})&rdquo; above to inspect server crawlers).
                     </div>
                   ) : (
                     <div className="overflow-x-auto">
@@ -1185,6 +1388,75 @@ export default function AnalyticsPage() {
                     </div>
                   </section>
                 )}
+
+                {/* Live Database Table Counts & Server Runtime Telemetry */}
+                <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <div className="rounded-2xl border border-[#262638] bg-[#14141e] p-5 space-y-3">
+                    <h3 className="text-sm font-bold text-white">
+                      Supabase Database Tables (Live Row Counts)
+                    </h3>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 font-mono text-center">
+                      {[
+                        { label: "Projects", val: data.dbTableCounts.projects, color: "text-yellow-400" },
+                        { label: "Companies", val: data.dbTableCounts.companies, color: "text-sky-300" },
+                        { label: "Leads", val: data.dbTableCounts.inquiries, color: "text-emerald-400" },
+                        { label: "IP Events", val: data.dbTableCounts.visitorEvents, color: "text-purple-300" },
+                        { label: "Campaigns", val: data.dbTableCounts.mediaCampaigns, color: "text-amber-300" },
+                        { label: "Errors", val: data.dbTableCounts.serverErrors, color: "text-rose-400" },
+                        { label: "Audit Logs", val: data.dbTableCounts.auditLogs, color: "text-white" },
+                      ].map((row) => (
+                        <div
+                          key={row.label}
+                          className="rounded-xl bg-[#101018] border border-[#222234] p-2.5"
+                        >
+                          <div className={`text-base font-black ${row.color}`}>
+                            {fmtNum(row.val)}
+                          </div>
+                          <div className="text-[10px] text-zinc-400 uppercase">{row.label}</div>
+                        </div>
+                      ))}
+                    </div>
+                    {data.infrastructure?.runtime && (
+                      <div className="pt-2 border-t border-[#222234] flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-mono text-zinc-400">
+                        <span>Node: {data.infrastructure.runtime.nodeVersion}</span>
+                        <span>Heap: {data.infrastructure.runtime.heapUsedMb} MB</span>
+                        <span>Region: {data.infrastructure.runtime.region}</span>
+                        <span>Storage: {data.infrastructure.runtime.mediaProvider}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="rounded-2xl border border-[#262638] bg-[#14141e] p-5 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-bold text-white">
+                        Recent Server &amp; CMS Activity
+                      </h3>
+                      <span className="text-[11px] font-mono text-zinc-400">
+                        {fmtNum(data.serverActivity.totalAuditLogs)} total logs
+                      </span>
+                    </div>
+                    <div className="space-y-1.5 max-h-52 overflow-y-auto pr-1">
+                      {data.serverActivity.recent.slice(0, 12).map((act) => (
+                        <div
+                          key={act.id}
+                          className="flex items-center justify-between gap-2 text-xs px-3 py-1.5 rounded-lg bg-[#101018] border border-[#202030]"
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-yellow-400/15 text-yellow-300">
+                              {act.action}
+                            </span>
+                            <span className="font-mono text-zinc-200 truncate">
+                              {act.entityType}/{act.entityId}
+                            </span>
+                          </div>
+                          <span className="text-[10px] font-mono text-zinc-500 shrink-0">
+                            {new Date(act.createdAt).toLocaleDateString()}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </section>
 
                 {/* Error Logs Table */}
                 <section className="rounded-2xl border border-[#262638] bg-[#14141e] overflow-hidden">

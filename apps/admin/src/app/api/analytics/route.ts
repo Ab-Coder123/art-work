@@ -5,12 +5,15 @@ import {
 } from "@art-work/database";
 import type { AnalyticsRangeKey } from "@art-work/types";
 
-const VALID_RANGES = new Set<AnalyticsRangeKey>(["24h", "7d", "30d", "90d"]);
+const VALID_RANGES = new Set<AnalyticsRangeKey>(["24h", "7d", "30d", "90d", "all"]);
 
 async function probeEndpoint(url: string): Promise<{
   ok: boolean;
   status: number;
   latencyMs: number;
+  server?: string;
+  edgeRegion?: string;
+  cacheState?: string;
 }> {
   const start = Date.now();
   try {
@@ -26,6 +29,9 @@ async function probeEndpoint(url: string): Promise<{
       ok: res.status >= 200 && res.status < 400,
       status: res.status,
       latencyMs: Date.now() - start,
+      server: res.headers.get("server") || undefined,
+      edgeRegion: res.headers.get("x-vercel-id") || undefined,
+      cacheState: res.headers.get("x-vercel-cache") || undefined,
     };
   } catch {
     return { ok: false, status: 0, latencyMs: Date.now() - start };
@@ -72,10 +78,19 @@ export async function GET(request: NextRequest) {
         probeEndpoint(mediaUrl),
       ]);
 
+      const mem = process.memoryUsage();
       infrastructure = {
         database: { ok: true, latencyMs: dbLatencyMs },
         publicSite: { url: publicUrl, ...siteProbe },
         mediaHost: { url: mediaUrl, ...mediaProbe },
+        runtime: {
+          nodeVersion: process.version,
+          heapUsedMb: Number((mem.heapUsed / (1024 * 1024)).toFixed(1)),
+          rssMb: Number((mem.rss / (1024 * 1024)).toFixed(1)),
+          uptimeSec: Math.round(process.uptime()),
+          region: process.env.VERCEL_REGION || "local",
+          mediaProvider: process.env.MEDIA_STORAGE_PROVIDER || "supabase",
+        },
         checkedAt: new Date().toISOString(),
       };
     }

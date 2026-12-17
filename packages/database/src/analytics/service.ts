@@ -144,7 +144,7 @@ export function parseUserAgentInfo(uaRaw?: string | null): {
 
   const isBot =
     !ua ||
-    /bot|crawler|spider|slurp|bingpreview|facebookexternalhit|linkedinbot|whatsapp|headless|lighthouse|pingdom|uptimerobot|curl|python-requests|wget/i.test(
+    /bot|crawler|spider|slurp|bingpreview|facebookexternalhit|facebot|linkedinbot|^whatsapp\/|headless|lighthouse|pingdom|uptimerobot|curl|python-requests|wget/i.test(
       lower
     );
 
@@ -532,7 +532,7 @@ export async function resolveServerErrorLog(
   return { ok: true, status: 200 };
 }
 
-function getRangeHours(range: AnalyticsRangeKey): number {
+function getRangeHours(range: AnalyticsRangeKey): number | null {
   switch (range) {
     case "24h":
       return 24;
@@ -542,6 +542,8 @@ function getRangeHours(range: AnalyticsRangeKey): number {
       return 24 * 30;
     case "90d":
       return 24 * 90;
+    case "all":
+      return null;
     default:
       return 24 * 7;
   }
@@ -552,25 +554,57 @@ export async function fetchAnalyticsDashboard(
   range: AnalyticsRangeKey = "7d"
 ): Promise<AnalyticsDashboardSummary> {
   const hours = getRangeHours(range);
-  const sinceIso = new Date(Date.now() - hours * 3600 * 1000).toISOString();
+  const sinceIso = hours ? new Date(Date.now() - hours * 3600 * 1000).toISOString() : null;
 
-  const [eventsRes, campaignsRes, errorsRes, pixels] = await Promise.all([
-    supabase
-      .from("visitor_events")
-      .select(
-        "id, visitor_ip, ip_hash, session_id, event_type, path, category, channel, utm_campaign, country, city, device_type, browser, is_bot, created_at"
-      )
-      .gte("created_at", sinceIso)
-      .order("created_at", { ascending: false })
-      .limit(10000),
+  let eventsQuery = supabase
+    .from("visitor_events")
+    .select(
+      "id, visitor_ip, ip_hash, session_id, event_type, path, category, channel, utm_campaign, country, city, device_type, browser, user_agent, is_bot, created_at"
+    )
+    .order("created_at", { ascending: false })
+    .limit(10000);
+  if (sinceIso) eventsQuery = eventsQuery.gte("created_at", sinceIso);
+
+  let errorsQuery = supabase
+    .from("server_error_logs")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .limit(200);
+  if (sinceIso) errorsQuery = errorsQuery.gte("created_at", sinceIso);
+
+  const [
+    eventsRes,
+    campaignsRes,
+    errorsRes,
+    pixels,
+    inquiriesRes,
+    projectsRes,
+    companiesRes,
+    auditRecentRes,
+    auditCountRes,
+    visitorTotalCountRes,
+  ] = await Promise.all([
+    eventsQuery,
     supabase.from("media_campaigns").select("*").order("updated_at", { ascending: false }).limit(200),
-    supabase
-      .from("server_error_logs")
-      .select("*")
-      .gte("created_at", sinceIso)
-      .order("created_at", { ascending: false })
-      .limit(200),
+    errorsQuery,
     fetchTrackingPixels(supabase),
+    supabase
+      .from("inquiries")
+      .select("id, full_name, service_type, status, created_at")
+      .order("created_at", { ascending: false })
+      .limit(500),
+    supabase
+      .from("projects")
+      .select("id, category, status, featured, cover_image_url, images, pdf_url, youtube_url, facebook_url")
+      .limit(1000),
+    supabase.from("companies").select("id, logo_url, is_active").limit(500),
+    supabase
+      .from("content_audit_logs")
+      .select("id, entity_type, entity_id, action, actor_email, created_at")
+      .order("created_at", { ascending: false })
+      .limit(25),
+    supabase.from("content_audit_logs").select("id", { count: "exact", head: true }),
+    supabase.from("visitor_events").select("id", { count: "exact", head: true }),
   ]);
 
   const events = (eventsRes.data || []) as Array<Record<string, unknown>>;
@@ -647,6 +681,10 @@ export async function fetchAnalyticsDashboard(
   const categoryMap = new Map<string, { clicks: number; ips: Set<string> }>();
   const countryMap = new Map<string, { visits: number; ips: Set<string> }>();
   const deviceMap = new Map<VisitorDeviceType, number>();
+  const botIpMap = new Map<
+    string,
+    { visitorIp: string; country: string; hits: number; userAgent: string; lastPath: string; lastSeen: string }
+  >();
   const dailyMap = new Map<
     string,
     { pageViews: number; ips: Set<string>; conversions: number; errors: number }
@@ -660,6 +698,28 @@ export async function fetchAnalyticsDashboard(
     if (isBot) {
       botHits++;
       deviceMap.set("bot", (deviceMap.get("bot") || 0) + 1);
+      const bIp = String(ev.visitor_ip || "unknown");
+      const bCountry = ev.country ? String(ev.country) : "Unknown";
+      const bPath = String(ev.path || "/");
+      const bUa = ev.user_agent ? String(ev.user_agent) : "Automated Crawler";
+      const bAt = String(ev.created_at || new Date().toISOString());
+      const prevBot = botIpMap.get(bIp);
+      if (!prevBot) {
+        botIpMap.set(bIp, {
+          visitorIp: bIp,
+          country: bCountry,
+          hits: 1,
+          userAgent: bUa,
+          lastPath: bPath,
+          lastSeen: bAt,
+        });
+      } else {
+        prevBot.hits++;
+        if (bAt > prevBot.lastSeen) {
+          prevBot.lastSeen = bAt;
+          prevBot.lastPath = bPath;
+        }
+      }
       continue;
     }
 
@@ -937,6 +997,91 @@ export async function fetchAnalyticsDashboard(
   const totalRequestsApprox = Math.max(1, totalPageViews + errorsRaw.length);
   const errorRatePct = Number(((errorsRaw.length / totalRequestsApprox) * 100).toFixed(2));
 
+  // Aggregate real historical leads from public.inquiries
+  const inquiryRows = (inquiriesRes.data || []) as Array<Record<string, unknown>>;
+  const serviceCounts = new Map<string, number>();
+  let pendingLeads = 0;
+  let contactedLeads = 0;
+  let resolvedLeads = 0;
+  let inquiriesInRange = 0;
+
+  for (const inq of inquiryRows) {
+    const st = String(inq.status || "pending").toLowerCase();
+    if (st === "contacted") contactedLeads++;
+    else if (st === "resolved" || st === "closed" || st === "completed") resolvedLeads++;
+    else pendingLeads++;
+
+    const svc = String(inq.service_type || "General Inquiry");
+    serviceCounts.set(svc, (serviceCounts.get(svc) || 0) + 1);
+
+    const cAt = String(inq.created_at || "");
+    if (!sinceIso || (cAt && cAt >= sinceIso)) {
+      inquiriesInRange++;
+    }
+  }
+
+  // Merge historical inquiries into briefSubmissions KPI if higher than tracked beacon events
+  const effectiveBriefSubmissions = Math.max(briefSubmissions, inquiriesInRange);
+  const effectiveTotalConversions =
+    whatsappClicks + phoneEmailClicks + effectiveBriefSubmissions;
+  const effectiveConversionRatePct =
+    uniqueVisitorsByIp > 0
+      ? Number(((effectiveTotalConversions / uniqueVisitorsByIp) * 100).toFixed(2))
+      : 0;
+
+  // Aggregate real portfolio & media storage inventory (Namecheap vs Supabase vs YouTube/FB)
+  const projectRows = (projectsRes.data || []) as Array<Record<string, unknown>>;
+  const companyRows = (companiesRes.data || []) as Array<Record<string, unknown>>;
+  const projCatMap = new Map<string, number>();
+  let publishedProjects = 0;
+  let featuredProjects = 0;
+  let namecheapMediaUrls = 0;
+  let supabaseStorageUrls = 0;
+  let youtubeUrls = 0;
+  let facebookUrls = 0;
+  let pdfCount = 0;
+
+  const inspectMediaUrl = (urlVal: unknown) => {
+    if (typeof urlVal !== "string" || !urlVal) return;
+    if (urlVal.includes("media.artwork-adv.com")) namecheapMediaUrls++;
+    else if (urlVal.includes("supabase.co/storage")) supabaseStorageUrls++;
+  };
+
+  for (const proj of projectRows) {
+    if (proj.status === "published") publishedProjects++;
+    if (proj.featured) featuredProjects++;
+    const cat = String(proj.category || "other").toLowerCase();
+    projCatMap.set(cat, (projCatMap.get(cat) || 0) + 1);
+    if (proj.youtube_url) youtubeUrls++;
+    if (proj.facebook_url) facebookUrls++;
+    if (proj.pdf_url) {
+      pdfCount++;
+      inspectMediaUrl(proj.pdf_url);
+    }
+    inspectMediaUrl(proj.cover_image_url);
+    if (Array.isArray(proj.images)) {
+      for (const img of proj.images) inspectMediaUrl(img);
+    }
+  }
+  for (const comp of companyRows) {
+    inspectMediaUrl(comp.logo_url);
+  }
+
+  const recentAuditRows = ((auditRecentRes.data || []) as Array<Record<string, unknown>>).map(
+    (row) => ({
+      id: String(row.id),
+      entityType: String(row.entity_type || "system"),
+      entityId: String(row.entity_id || ""),
+      action: String(row.action || "update"),
+      actorEmail: String(row.actor_email || "system"),
+      createdAt: String(row.created_at || new Date().toISOString()),
+    })
+  );
+
+  const botIps = Array.from(botIpMap.values())
+    .sort((a, b) => b.hits - a.hits || b.lastSeen.localeCompare(a.lastSeen))
+    .slice(0, 30);
+
   return {
     range,
     generatedAt: new Date().toISOString(),
@@ -945,11 +1090,11 @@ export async function fetchAnalyticsDashboard(
       uniqueVisitorsByIp,
       returningVisitorsByIp,
       botHits,
-      totalConversions,
+      totalConversions: effectiveTotalConversions,
       whatsappClicks,
       phoneEmailClicks,
-      briefSubmissions,
-      conversionRatePct,
+      briefSubmissions: effectiveBriefSubmissions,
+      conversionRatePct: effectiveConversionRatePct,
       paidVisits,
       paidTrafficSharePct,
       totalAdSpend,
@@ -971,5 +1116,51 @@ export async function fetchAnalyticsDashboard(
     devices,
     recentErrors: errorsRaw.slice(0, 60),
     pixels,
+    botIps,
+    historicalLeads: {
+      totalAllTime: inquiryRows.length,
+      pending: pendingLeads,
+      contacted: contactedLeads,
+      resolved: resolvedLeads,
+      byService: Array.from(serviceCounts.entries())
+        .map(([serviceType, count]) => ({ serviceType, count }))
+        .sort((a, b) => b.count - a.count),
+      recent: inquiryRows.slice(0, 10).map((r) => ({
+        id: String(r.id),
+        fullName: String(r.full_name || "Client"),
+        serviceType: String(r.service_type || "General"),
+        status: String(r.status || "pending"),
+        createdAt: String(r.created_at || ""),
+      })),
+    },
+    portfolioInventory: {
+      totalProjects: projectRows.length,
+      publishedProjects,
+      featuredProjects,
+      totalCompanies: companyRows.length,
+      byCategory: Array.from(projCatMap.entries())
+        .map(([category, count]) => ({ category, count }))
+        .sort((a, b) => b.count - a.count),
+      storageBreakdown: {
+        namecheapMediaUrls,
+        supabaseStorageUrls,
+        youtubeUrls,
+        facebookUrls,
+        pdfCount,
+      },
+    },
+    serverActivity: {
+      totalAuditLogs: auditCountRes.count ?? recentAuditRows.length,
+      recent: recentAuditRows,
+    },
+    dbTableCounts: {
+      projects: projectRows.length,
+      companies: companyRows.length,
+      inquiries: inquiryRows.length,
+      visitorEvents: visitorTotalCountRes.count ?? events.length,
+      mediaCampaigns: campaignsRaw.length,
+      serverErrors: errorsRaw.length,
+      auditLogs: auditCountRes.count ?? recentAuditRows.length,
+    },
   };
 }

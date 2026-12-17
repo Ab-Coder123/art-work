@@ -1505,7 +1505,7 @@ export type MediaPlatform = "meta" | "google" | "tiktok" | "linkedin" | "snapcha
 export type MediaCampaignStatus = "active" | "paused" | "completed";
 export type ServerErrorSource = "web" | "admin" | "api" | "client";
 export type ServerErrorSeverity = "warning" | "error" | "critical";
-export type AnalyticsRangeKey = "24h" | "7d" | "30d" | "90d";
+export type AnalyticsRangeKey = "24h" | "7d" | "30d" | "90d" | "all";
 
 export interface TrackingPixelsConfig {
   metaPixelId: string;
@@ -1656,5 +1656,61 @@ export interface AnalyticsDashboardSummary {
   devices: Array<{ device: VisitorDeviceType; count: number; sharePct: number }>;
   recentErrors: ServerErrorLogRecord[];
   pixels: TrackingPixelsConfig;
+  botIps: Array<{
+    visitorIp: string;
+    country: string;
+    hits: number;
+    userAgent: string;
+    lastPath: string;
+    lastSeen: string;
+  }>;
+  historicalLeads: {
+    totalAllTime: number;
+    pending: number;
+    contacted: number;
+    resolved: number;
+    byService: Array<{ serviceType: string; count: number }>;
+    recent: Array<{
+      id: string;
+      fullName: string;
+      serviceType: string;
+      status: string;
+      createdAt: string;
+    }>;
+  };
+  portfolioInventory: {
+    totalProjects: number;
+    publishedProjects: number;
+    featuredProjects: number;
+    totalCompanies: number;
+    byCategory: Array<{ category: string; count: number }>;
+    storageBreakdown: {
+      namecheapMediaUrls: number;
+      supabaseStorageUrls: number;
+      youtubeUrls: number;
+      facebookUrls: number;
+      pdfCount: number;
+    };
+  };
+  serverActivity: {
+    totalAuditLogs: number;
+    recent: Array<{
+      id: string;
+      entityType: string;
+      entityId: string;
+      action: string;
+      actorEmail: string;
+      createdAt: string;
+    }>;
+  };
+  dbTableCounts: {
+    projects: number;
+    companies: number;
+    inquiries: number;
+    visitorEvents: number;
+    mediaCampaigns: number;
+    serverErrors: number;
+    auditLogs: number;
+  };
 }
 
